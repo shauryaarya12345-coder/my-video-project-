@@ -15,6 +15,7 @@ const PRESET_ORDER: TextPresetName[] = [
   "news",
   "highEnergy",
   "luxury",
+  "horror",
 ];
 
 const BG_FOR: Record<TextPresetName, string> = {
@@ -29,6 +30,7 @@ const BG_FOR: Record<TextPresetName, string> = {
   news: "#0f0f0f",
   highEnergy: "#111111",
   luxury: "#0c0c0c",
+  horror: "#0a0000",
 };
 
 const SLIDE_DURATION = 50;

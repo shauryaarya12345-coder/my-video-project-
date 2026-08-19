@@ -13,7 +13,9 @@ import {
 } from "./compositions/MainVideo";
 import { TextShowcase } from "./compositions/TextShowcase";
 import { TransitionsShowcase } from "./compositions/TransitionsShowcase";
+import { ZombiePuddleHorrorEdit } from "./compositions/ZombiePuddleHorrorEdit";
 import { aiEditedDemoProject } from "./data/aiEditedDemo";
+import { zombiePuddleHorrorEdit } from "./data/zombiePuddleHorrorEdit";
 import { getProjectDurationInFrames } from "./types";
 
 const ASPECT_COMPOSITION_IDS: { id: string; aspect: AspectRatioName }[] = [
@@ -68,7 +70,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="Showcase-Text"
         component={TextShowcase}
-        durationInFrames={550}
+        durationInFrames={600}
         fps={30}
         width={1920}
         height={1080}
@@ -99,6 +101,16 @@ export const RemotionRoot: React.FC = () => {
         fps={aiEditedDemoProject.fps}
         width={aiEditedDemoProject.width}
         height={aiEditedDemoProject.height}
+      />
+
+      {/* The zombie-in-a-puddle horror edit — see src/data/zombiePuddleHorrorEdit.ts. */}
+      <Composition
+        id="ZombiePuddleHorrorEdit"
+        component={ZombiePuddleHorrorEdit}
+        durationInFrames={getProjectDurationInFrames(zombiePuddleHorrorEdit)}
+        fps={zombiePuddleHorrorEdit.fps}
+        width={zombiePuddleHorrorEdit.width}
+        height={zombiePuddleHorrorEdit.height}
       />
     </>
   );

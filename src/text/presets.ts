@@ -142,4 +142,21 @@ export const TEXT_PRESETS: Record<TextPresetName, TypographyStyle> = {
     color: "#ffffff",
     gradient: "linear-gradient(120deg,#f6e7b1,#c9a24b,#f6e7b1)",
   },
+  horror: {
+    fontFamily: FONTS.nosifer,
+    fontWeight: 400,
+    fontSizePx: 84,
+    letterSpacingPx: 2,
+    lineHeight: 1.25,
+    textAlign: "center",
+    uppercase: false,
+    color: "#c40808",
+    strokeColor: "#000000",
+    strokeWidthPx: 1.5,
+    // Layered shadows simulate blood dripping/pooling under the letterforms.
+    shadow:
+      "0 2px 0 #7a0303, 0 5px 0 #5c0202, 0 10px 14px rgba(0,0,0,0.85), 0 0 2px #000000",
+    glowColor: "#8b0000",
+    glowIntensityPx: 22,
+  },
 };

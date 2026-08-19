@@ -11,7 +11,8 @@ export type TextPresetName =
   | "podcast"
   | "news"
   | "highEnergy"
-  | "luxury";
+  | "luxury"
+  | "horror";
 
 export interface TypographyStyle {
   fontFamily?: string;
