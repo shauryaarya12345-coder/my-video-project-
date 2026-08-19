@@ -1,5 +1,6 @@
 import "./index.css";
 import { Composition } from "remotion";
+import { AiEditedDemo } from "./compositions/AiEditedDemo";
 import { ASPECT_RATIOS } from "./compositions/aspectRatios";
 import type { AspectRatioName } from "./compositions/aspectRatios";
 import { CaptionsShowcase } from "./compositions/CaptionsShowcase";
@@ -12,6 +13,8 @@ import {
 } from "./compositions/MainVideo";
 import { TextShowcase } from "./compositions/TextShowcase";
 import { TransitionsShowcase } from "./compositions/TransitionsShowcase";
+import { aiEditedDemoProject } from "./data/aiEditedDemo";
+import { getProjectDurationInFrames } from "./types";
 
 const ASPECT_COMPOSITION_IDS: { id: string; aspect: AspectRatioName }[] = [
   { id: "MainVideo-YouTube-16x9", aspect: "youtube" },
@@ -85,6 +88,17 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
+      />
+
+      {/* Output of the AI Editor intelligence layer's own demo run — see scripts/demo-ai-edit.ts
+          and .claude/skills/remotion-video/SKILL.md. Re-run `npm run ai-edit-demo` to refresh it. */}
+      <Composition
+        id="Showcase-AIEditPlan"
+        component={AiEditedDemo}
+        durationInFrames={getProjectDurationInFrames(aiEditedDemoProject)}
+        fps={aiEditedDemoProject.fps}
+        width={aiEditedDemoProject.width}
+        height={aiEditedDemoProject.height}
       />
     </>
   );

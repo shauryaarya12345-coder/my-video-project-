@@ -1,6 +1,6 @@
 import type { CaptionLanguageTag, CaptionSegment, CaptionWord } from "../types";
 
-const DEVANAGARI_RE = /[ऀ-ॿ]/;
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
 
 /**
  * Common romanized-Hindi function words that show up mixed into English

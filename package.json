@@ -9,6 +9,7 @@
     "@remotion/animation-utils": "^4.0.513",
     "@remotion/cli": "4.0.513",
     "@remotion/google-fonts": "^4.0.513",
+    "@remotion/media-parser": "^4.0.513",
     "@remotion/noise": "^4.0.513",
     "@remotion/paths": "^4.0.513",
     "@remotion/shapes": "^4.0.513",
@@ -35,7 +36,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "transcribe": "tsx scripts/transcribe.ts"
+    "transcribe": "tsx scripts/transcribe.ts",
+    "ai-edit-demo": "tsx scripts/demo-ai-edit.ts"
   },
   "sideEffects": [
     "*.css"
