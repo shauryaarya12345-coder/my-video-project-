@@ -1,10 +1,91 @@
 import "./index.css";
-import { MyComposition } from "./Composition";
+import { Composition } from "remotion";
+import { ASPECT_RATIOS } from "./compositions/aspectRatios";
+import type { AspectRatioName } from "./compositions/aspectRatios";
+import { CaptionsShowcase } from "./compositions/CaptionsShowcase";
+import { EffectsShowcase } from "./compositions/EffectsShowcase";
+import {
+  MainVideo,
+  calculateMainVideoMetadata,
+  mainVideoDefaultProps,
+  mainVideoSchema,
+} from "./compositions/MainVideo";
+import { TextShowcase } from "./compositions/TextShowcase";
+import { TransitionsShowcase } from "./compositions/TransitionsShowcase";
+
+const ASPECT_COMPOSITION_IDS: { id: string; aspect: AspectRatioName }[] = [
+  { id: "MainVideo-YouTube-16x9", aspect: "youtube" },
+  { id: "MainVideo-Reels-9x16", aspect: "reels" },
+  { id: "MainVideo-Square-1x1", aspect: "square" },
+  { id: "MainVideo-Portrait-4x5", aspect: "portrait" },
+];
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <MyComposition />
+      {/* The main, fully data-driven composition. Change props in Studio's right-hand panel —
+			    text, brand colors and aspect ratio all flow straight through to the rendered project. */}
+      <Composition
+        id="MainVideo"
+        component={MainVideo}
+        schema={mainVideoSchema}
+        defaultProps={mainVideoDefaultProps}
+        durationInFrames={150}
+        fps={30}
+        width={ASPECT_RATIOS.youtube.width}
+        height={ASPECT_RATIOS.youtube.height}
+        calculateMetadata={calculateMainVideoMetadata}
+      />
+
+      {/* One reusable composition preset per platform aspect ratio, pre-configured. */}
+      {ASPECT_COMPOSITION_IDS.map(({ id, aspect }) => (
+        <Composition
+          key={id}
+          id={id}
+          component={MainVideo}
+          schema={mainVideoSchema}
+          defaultProps={{ ...mainVideoDefaultProps, aspect }}
+          durationInFrames={150}
+          fps={30}
+          width={ASPECT_RATIOS[aspect].width}
+          height={ASPECT_RATIOS[aspect].height}
+          calculateMetadata={calculateMainVideoMetadata}
+        />
+      ))}
+
+      {/* Reference galleries for the reusable toolkits — handy for picking a look in Studio. */}
+      <Composition
+        id="Showcase-Transitions"
+        component={TransitionsShowcase}
+        durationInFrames={462}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Showcase-Text"
+        component={TextShowcase}
+        durationInFrames={550}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Showcase-Captions"
+        component={CaptionsShowcase}
+        durationInFrames={1820}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Showcase-Effects"
+        component={EffectsShowcase}
+        durationInFrames={420}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
     </>
   );
 };
