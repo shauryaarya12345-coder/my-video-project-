@@ -1,6 +1,6 @@
 ---
 name: remotion-video
-description: Activate the professional Remotion video-editing workflow in this project — layers, scenes, transitions, motion graphics, typography, auto captions (English + Hinglish), audio, effects, and the AI Editor/Director intelligence layer that turns real footage + a transcript into an edited video. Use whenever the user wants to create or edit a video, edit real footage/a talking-head clip, add/change a scene, swap footage/music/captions, or asks for anything that touches this Remotion project.
+description: Activate the professional Remotion video-editing workflow in this project — layers, scenes, transitions, motion graphics, typography, auto captions (English + Hinglish), audio, effects, and the AI Editor/Director intelligence layer that turns real footage + a transcript into an edited video. ALWAYS use this — proactively, without being asked by name — whenever the user pastes, attaches, uploads, drops, shares, or references a video file (or a path/URL to one) in this project, even with no other instructions ("edit this", "here's a clip", or just the file itself). Also use whenever the user wants to create or edit a video, edit real footage/a talking-head clip, add/change a scene, swap footage/music/captions, or asks for anything that touches this Remotion project.
 ---
 
 # Remotion Video Editor
@@ -23,6 +23,45 @@ Don't rebuild primitives that already exist here — compose them. Don't mix
 the two layers' responsibilities: editorial *decisions* live in
 `src/intelligence`, and are only ever *expressed* through the rendering
 engine's existing `VideoProject` shape via the timeline compiler.
+
+## Quick start — the user just pasted/attached a video
+
+This is the primary way this skill gets used: the user drops a video file
+into the chat with little or no other instruction, expecting the full AI
+Editor pipeline to run. Default to acting, not interrogating:
+
+1. **Locate and place the file.** Find the path the video was saved/attached
+   to. If it isn't already inside this project, copy it into
+   `public/source/<original-filename>` (create the folder if needed) so
+   Remotion can serve it via `staticFile()`. Never move/rename it in a way
+   that loses the original.
+2. **Transcribe it for real.** Run
+   `OPENAI_API_KEY=... npm run transcribe -- --input public/source/<file>`.
+   If there's no `OPENAI_API_KEY` in the environment, stop here and tell the
+   user exactly that (`.env` needs `OPENAI_API_KEY` — see `.env.example`) —
+   don't fabricate a transcript to keep moving.
+3. **Pick a style and just go, by default.** If the user gave a vibe/platform
+   ("Reel", "cinematic", "for YouTube", "keep it premium") translate it per
+   "Natural-language instructions → a plan" below. If they gave *nothing*,
+   don't block on asking — pick a sensible default (`"youtube"` for
+   landscape source footage, `"instagramReel"` for vertical/short footage)
+   and say what you picked; it's a one-line style-preset change if they want
+   something else, not a redo.
+4. **Run the full Path B pipeline** (below) end to end: media analysis →
+   your own semantic reasoning over the transcript → `buildEditDecisionPlan`
+   → inspect → `compileEditDecisionPlanToVideoProject` → `runEditorialQA` →
+   register the composition.
+5. **Report back**, and proactively offer next steps: preview it in Studio,
+   render it, or point out anything genuinely worth a decision (e.g. a
+   b-roll placeholder waiting on real footage, a QA warning that wasn't
+   auto-fixed). Only ask a follow-up question when something is truly
+   ambiguous — brand colors, which of two similar retakes to keep, whether a
+   borderline pause is meaningful — never re-ask about things you can
+   reasonably default.
+
+Only fall back to asking a full battery of questions up front (Path A's
+step 1 style) when the user's message is genuinely just "edit my video" with
+zero other context AND you have no reasonable default to reach for.
 
 ## Two paths — pick the right one
 
