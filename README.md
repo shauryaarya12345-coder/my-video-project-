@@ -11,6 +11,14 @@
 
 Welcome to your Remotion project!
 
+This is a full data-driven video-editing engine plus an AI Editor/Director
+intelligence layer built on top of Remotion — see
+[`.claude/skills/remotion-video/SKILL.md`](.claude/skills/remotion-video/SKILL.md)
+for the architecture. **For local setup and rendering on Windows, including
+what needs internet access and what doesn't, see
+[`WINDOWS_SETUP.md`](WINDOWS_SETUP.md).** Run `npm run preflight` any time
+to check whether your machine is ready to render.
+
 ## Commands
 
 **Install Dependencies**

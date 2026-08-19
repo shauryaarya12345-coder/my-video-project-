@@ -4,6 +4,7 @@ import { AiEditedDemo } from "./compositions/AiEditedDemo";
 import { ASPECT_RATIOS } from "./compositions/aspectRatios";
 import type { AspectRatioName } from "./compositions/aspectRatios";
 import { CaptionsShowcase } from "./compositions/CaptionsShowcase";
+import { DemoProject } from "./compositions/DemoProject";
 import { EffectsShowcase } from "./compositions/EffectsShowcase";
 import {
   MainVideo,
@@ -15,6 +16,7 @@ import { TextShowcase } from "./compositions/TextShowcase";
 import { TransitionsShowcase } from "./compositions/TransitionsShowcase";
 import { ZombiePuddleHorrorEdit } from "./compositions/ZombiePuddleHorrorEdit";
 import { aiEditedDemoProject } from "./data/aiEditedDemo";
+import { demoProject } from "./data/demoProject";
 import { zombiePuddleHorrorEdit } from "./data/zombiePuddleHorrorEdit";
 import { getProjectDurationInFrames } from "./types";
 
@@ -101,6 +103,16 @@ export const RemotionRoot: React.FC = () => {
         fps={aiEditedDemoProject.fps}
         width={aiEditedDemoProject.width}
         height={aiEditedDemoProject.height}
+      />
+
+      {/* Self-contained local demo — zero external downloads, see src/data/demoProject.ts. */}
+      <Composition
+        id="Demo-Local"
+        component={DemoProject}
+        durationInFrames={getProjectDurationInFrames(demoProject)}
+        fps={demoProject.fps}
+        width={demoProject.width}
+        height={demoProject.height}
       />
 
       {/* The zombie-in-a-puddle horror edit — see src/data/zombiePuddleHorrorEdit.ts. */}

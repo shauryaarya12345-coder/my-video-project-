@@ -1,7 +1,13 @@
 /**
  * Curated Google Fonts for the typography presets, loaded via @remotion/google-fonts.
- * Fonts are fetched at runtime (Studio/render); add more here as needed —
- * https://www.remotion.dev/docs/fonts.
+ * Fonts are fetched over the network at runtime (Studio/render), the first time Chrome
+ * renders a frame that uses them — add more here as needed: https://www.remotion.dev/docs/fonts.
+ *
+ * Every font-family value below carries a real system-font fallback (e.g. "Arial Black",
+ * "Segoe UI"), so if the network fetch is unavailable, text still renders — just in the
+ * fallback typeface instead of the intended one, rather than failing the render. See
+ * `waitForFonts()` below for the render-blocking half of that same guarantee, and
+ * public/assets/fonts/ for a fully-offline local-font alternative.
  */
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadBebasNeue } from "@remotion/google-fonts/BebasNeue";
@@ -38,9 +44,16 @@ export const FONTS = {
   nosifer: `${nosifer.fontFamily}, "Arial Black", sans-serif`,
 } as const;
 
-/** Resolves all fonts before a still/render is captured; call and await in entry points if needed. */
+/**
+ * Resolves all fonts before a still/render is captured; call and await in entry points if needed.
+ *
+ * Uses `Promise.allSettled` rather than `Promise.all` deliberately: a Google Fonts fetch
+ * failure (offline machine, restricted network) must degrade to the fallback typeface in
+ * `FONTS` above, not abort the whole render. Failures are logged so they're visible, never
+ * silently swallowed.
+ */
 export const waitForFonts = async () => {
-  await Promise.all([
+  const results = await Promise.allSettled([
     loadInter().waitUntilDone(),
     loadBebasNeue().waitUntilDone(),
     loadPlayfairDisplay().waitUntilDone(),
@@ -49,4 +62,14 @@ export const waitForFonts = async () => {
     loadNotoSansDevanagari().waitUntilDone(),
     loadNosifer().waitUntilDone(),
   ]);
+  const failed = results.filter(
+    (r): r is PromiseRejectedResult => r.status === "rejected",
+  );
+  if (failed.length > 0) {
+    console.warn(
+      `[fonts] ${failed.length} Google Font(s) failed to load (likely no network access) — ` +
+        `falling back to system fonts for those. Render will continue. ` +
+        `For fully offline rendering, add local font files under public/assets/fonts/ (see that folder's README).`,
+    );
+  }
 };

@@ -37,7 +37,10 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "transcribe": "tsx scripts/transcribe.ts",
-    "ai-edit-demo": "tsx scripts/demo-ai-edit.ts"
+    "validate-transcript": "tsx scripts/validate-transcript.ts",
+    "ai-edit-demo": "tsx scripts/demo-ai-edit.ts",
+    "validate-assets": "tsx scripts/validate-assets.ts",
+    "preflight": "tsx scripts/preflight.ts"
   },
   "sideEffects": [
     "*.css"
