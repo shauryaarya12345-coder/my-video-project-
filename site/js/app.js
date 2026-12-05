@@ -3,7 +3,7 @@
   'use strict';
   const TD = window.TD, D = TD.D, $ = TD.$, $$ = TD.$$, esc = TD.esc, inr = TD.inr, clamp = TD.clamp;
   const pad = n => String(n).padStart(2, '0');
-  const TONES = ['sky', 'cream', 'lav', 'pink'];
+  const TONES = ['orange', 'sky', 'pink', 'cream', 'lav'];
   const ARR = '<span class="arr" aria-hidden="true">→</span>';
   const S = () => TD.state;
 
@@ -47,7 +47,7 @@
   function donut(parts, size) {
     let off = 25; return `<svg class="donut" viewBox="0 0 42 42" style="width:${size || 150}px;height:${size || 150}px" aria-hidden="true"><circle cx="21" cy="21" r="15.9" stroke="var(--line)"/>${parts.map(p => { const v = Math.max(0, p[0] * 100); const c = `<circle cx="21" cy="21" r="15.9" stroke="${p[1]}" stroke-dasharray="${v} ${100 - v}" stroke-dashoffset="${off}"/>`; off -= v; return c; }).join('')}</svg>`;
   }
-  const CATCOL = { equity: 'var(--sky-400)', debt: 'var(--lav-300)', gold: 'var(--amber)', liquid: 'var(--cream-300)', cash: 'var(--pink-300)' };
+  const CATCOL = { equity: 'var(--sky-400)', debt: 'var(--lav-300)', gold: 'var(--orange-300)', liquid: 'var(--cream-300)', cash: 'var(--pink-300)' };
 
   /* =============================================================== APP HOME */
   appRoute('app', {
@@ -73,8 +73,8 @@
           <div class="row mt"><a class="btn btn--sm" href="#lesson-${al.id}">Resume lesson ${ARR}</a><span class="mono muted">Next checkpoint: Scenario Quiz on APY vs APR</span></div></div>
 
         <div class="card s5" data-r data-d="60"><span class="mono muted">Recently watched</span><button type="button" class="video mt-s" id="vid" style="border:0;width:100%" aria-label="Resume playback of Rule of 72 Compounding Mechanics">
-            <svg class="video__f" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170 C80 168 140 150 190 110 S270 30 320 8" fill="none" stroke="#8FD0F5" stroke-width="3"/><path d="M0 170 L320 140" stroke="#B3A6EE" stroke-width="2" stroke-dasharray="6 6"/></svg>
-            <svg class="big" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.18)"/><path d="M10 8v8l6-4z"/></svg>
+            <svg class="video__f" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170 C80 168 140 150 190 110 S270 30 320 8" fill="none" stroke="#FF8A5C" stroke-width="3"/><path d="M0 170 L320 140" stroke="#00A3B8" stroke-width="2" stroke-dasharray="6 6"/></svg>
+            <svg class="big" viewBox="0 0 24 24" fill="#24304A" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.75)"/><path d="M10 8v8l6-4z"/></svg>
             <span id="vid-cap" style="position:absolute;left:14px;right:14px;bottom:16px;font-size:.86rem;font-weight:600;text-align:left"></span>
             <span class="video__bar"><i id="vid-bar" style="--w:${vid / 500 * 100}%"></i></span></button>
           <b class="mt-s" style="display:block">Rule of 72 Compounding Mechanics</b><p class="muted" style="font-size:.86rem">Lesson 2.2 • 8m 20s • Stopped at <span id="vid-at">${fmtT(vid)}</span> (<span id="vid-pc">${Math.round(vid / 500 * 100)}</span>% completed)</p>
@@ -89,7 +89,7 @@
         <div class="card s7" data-r><div class="row between"><div><span class="mono muted">Sandbox Portfolio</span><h2 class="h-s mt-s"><span id="hp-total">${inr(p.total, 2)}</span></h2></div><a class="btn btn--sm" href="#app-practice">Open sandbox ${ARR}</a></div>
           <div class="row mt" style="gap:24px;flex-wrap:nowrap"><div id="hp-donut">${donut(p.pos.map(x => [x.w, CATCOL[x.ins.category]]).concat([[p.cash / p.total, CATCOL.cash]]), 130)}</div>
           <dl class="kv" style="flex:1"><dt>Available cash</dt><dd id="hp-cash">${inr(p.cash, 2)}</dd><dt>Invested</dt><dd id="hp-inv">${inr(p.inv, 2)}</dd><dt>Positions</dt><dd>${p.pos.length} active</dd><dt>Unrealised P&amp;L</dt><dd id="hp-pnl" class="${p.pnl >= 0 ? 'up' : 'down'}">${p.pnl >= 0 ? '+' : ''}${inr(p.pnl, 2)}</dd></dl></div></div>
-        <div class="card s5" data-r data-d="60"><span class="mono muted">Remaining topics</span><div class="mini-list mt-s">${D.TOPICS.map((t, i) => { const d = TD.topicDone(t); return `<a class="mini" href="#topic-${t.id}" data-tone="${TONES[i % 4]}"><span class="n">${pad(t.order)}</span><span><b>${esc(t.title)}</b><small>${d} of ${t.lessons.length} lessons</small></span><span class="bar" style="width:60px"><i style="--w:${d / t.lessons.length * 100}%"></i></span></a>`; }).join('')}</div></div>
+        <div class="card s5" data-r data-d="60"><span class="mono muted">Remaining topics</span><div class="mini-list mt-s">${D.TOPICS.map((t, i) => { const d = TD.topicDone(t); return `<a class="mini" href="#topic-${t.id}" data-tone="${TONES[i % 5]}"><span class="n">${pad(t.order)}</span><span><b>${esc(t.title)}</b><small>${d} of ${t.lessons.length} lessons</small></span><span class="bar" style="width:60px"><i style="--w:${d / t.lessons.length * 100}%"></i></span></a>`; }).join('')}</div></div>
 
         ${s.settings.news ? `<div class="card s12" id="news" data-r><div class="row between"><div><span class="mono muted">Market news &amp; IPOs</span><h2 class="h-s mt-s">This week’s briefing</h2></div><span class="demo">Sample briefing · not a live feed</span></div>
           <div class="grid g4 mt">${D.NEWS.map((n, i) => `<article class="card card--tone" data-tone="${TONES[i]}"><span class="tag">${esc(n.tag)}</span><h3 class="mt-s" style="font-size:1rem;line-height:1.25">${esc(n.title)}</h3><p class="muted" style="font-size:.86rem">${esc(n.body)}</p>${n.when ? `<p class="mono mt-s" style="color:var(--tone-ink)">${esc(n.when)}</p>` : ''}<button type="button" class="link mt-s" style="border:0;background:none;padding:0;font-size:.86rem" data-finn="What does this mean for a beginner: ${esc(n.title)}">Ask Finn what it means →</button></article>`).join('')}</div></div>` : ''}
@@ -127,7 +127,7 @@
   appRoute('app-learn', {
     title: 'Learning Dashboard',
     render: () => shell(`<div class="grid g2">${D.TOPICS.map((t, i) => { const d = TD.topicDone(t), q = S().quiz[t.id]; return `
-      <article class="card card--hover" data-tone="${TONES[i % 4]}" data-r data-d="${(i % 2) * 70}" style="display:grid;gap:12px">
+      <article class="card card--hover" data-tone="${TONES[i % 5]}" data-r data-d="${(i % 2) * 70}" style="display:grid;gap:12px">
         <div class="row between"><span class="mono muted">Topic ${pad(t.order)} · ${esc(t.level)}</span>${d === t.lessons.length ? '<span class="tag tag--cream">✓ Certified</span>' : q && q.best ? '<span class="tag tag--lav">Quiz passed</span>' : ''}</div>
         <h2 class="h-s">${esc(t.title)}</h2><p class="muted">${esc(t.tagline)}</p>
         <div class="bar"><i style="--w:${d / t.lessons.length * 100}%"></i></div><span class="mono muted">${d} of ${t.lessons.length} lessons finished · ${t.duration}</span>
@@ -141,7 +141,7 @@
     render: id => {
       const t = TD.topic(id); if (!t) return shell('<p>Topic not found. <a class="link" href="#app-learn">Back to topics</a></p>');
       const i = D.TOPICS.indexOf(t), s = S();
-      return shell(`<div class="card" data-tone="${TONES[i % 4]}" style="background:var(--tone)" data-r><p class="muted">${esc(t.overview)}</p><h2 class="h-s mt" style="font-size:1rem">Demonstrated Learning Outcomes</h2><ul class="ticks mt-s">${t.outcomes.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
+      return shell(`<div class="card" data-tone="${TONES[i % 5]}" style="background:var(--tone)" data-r><p class="muted">${esc(t.overview)}</p><h2 class="h-s mt" style="font-size:1rem">Demonstrated Learning Outcomes</h2><ul class="ticks mt-s">${t.outcomes.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
         <div class="mini-list mt">${t.lessons.map((l, k) => { const done = s.done.includes(l.id); return `<a class="card card--hover" href="#lesson-${l.id}" data-r data-d="${k * 60}" style="display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;text-decoration:none"><span class="stage__n" style="width:56px;height:56px;border-radius:18px;font-size:1.1rem;${done ? 'background:var(--cream-200);color:#3F6420' : ''}">${done ? '✓' : pad(k + 1)}</span><span><b>${esc(l.title)}</b><small class="muted" style="display:block">${esc(l.summary)}</small></span><span class="mono muted">${done ? '✓ Completed' : l.duration}</span></a>`; }).join('')}</div>
         <div class="row mt"><a class="btn" href="#quiz-${t.id}">Take module quiz ${ARR}</a><a class="btn btn--ghost" href="#app-learn">← All topics</a></div>`,
         { head: `<span class="mono muted">Topic ${pad(t.order)} · ${esc(t.level)} · ${t.duration}</span><h1>${esc(t.title)}</h1><p class="muted">${esc(t.tagline)}</p>` });

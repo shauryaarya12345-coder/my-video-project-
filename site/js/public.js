@@ -3,7 +3,7 @@
   'use strict';
   const TD = window.TD, D = TD.D, $ = TD.$, $$ = TD.$$, esc = TD.esc, inr = TD.inr;
   const pad = n => String(n).padStart(2, '0');
-  const TONES = ['sky', 'cream', 'lav', 'pink'];
+  const TONES = ['orange', 'sky', 'pink', 'cream', 'lav'];
 
   /* ---------- footer ---------- */
   TD.footer = () => `
@@ -118,8 +118,8 @@
     <section class="sec" data-tone="sky">
       <div class="wrap">
         <div class="sec-head" data-r><span class="eyebrow">Syllabus structure</span><h2 class="h-l">The 7 Core Topics. <span class="serif">Zero jargon. 100% clarity.</span></h2><p class="lede">Sequenced to guide you from absolute beginner to informed investor. Each module includes bite-sized lessons, interactive calculators, and concept check scenarios.</p><div><a class="link" href="#curriculum">View full detailed syllabus →</a></div></div>
-        <div class="trail">${D.TOPICS.map((t, i) => `<a class="card card--hover tcard" href="#topic-${t.id}" data-tone="${TONES[i % 4]}" data-r data-d="${i * 60}" data-tilt><span class="tcard__n">Topic<b>${pad(t.order)}</b></span><h3>${esc(t.title)}</h3><p class="muted">${esc(t.tagline)}</p><span class="row">${t.duration} • ${t.lessons.length} lesson${t.lessons.length > 1 ? 's' : ''}<span class="go">Start →</span></span></a>`).join('')}
-          <a class="card card--hover tcard" href="#practice" style="background:var(--ink);color:var(--paper)" data-r data-d="420"><span class="tcard__n" style="color:inherit;opacity:.7">Capstone simulation<b style="color:var(--pink-300)">₹10K</b></span><h3>₹10,000 Portfolio Sandbox</h3><p style="opacity:.8">Test your understanding across all 7 topics by managing a simulated diversified portfolio with live concentration risk feedback.</p><span class="row" style="color:inherit">Explore sandbox features <span class="go" style="color:inherit">→</span></span></a>
+        <div class="trail">${D.TOPICS.map((t, i) => `<a class="card card--hover tcard" href="#topic-${t.id}" data-tone="${TONES[i % 5]}" data-r data-d="${i * 60}" data-tilt><span class="tcard__n">Topic<b>${pad(t.order)}</b></span><h3>${esc(t.title)}</h3><p class="muted">${esc(t.tagline)}</p><span class="row">${t.duration} • ${t.lessons.length} lesson${t.lessons.length > 1 ? 's' : ''}<span class="go">Start →</span></span></a>`).join('')}
+          <a class="card card--hover tcard" href="#practice" style="background:linear-gradient(140deg,var(--orange-200),var(--pink-200) 60%,var(--lav-200));color:#24304A;border:0" data-r data-d="420"><span class="tcard__n" style="color:inherit;opacity:.7">Capstone simulation<b style="color:#9A4600">₹10K</b></span><h3>₹10,000 Portfolio Sandbox</h3><p style="opacity:.8">Test your understanding across all 7 topics by managing a simulated diversified portfolio with live concentration risk feedback.</p><span class="row" style="color:inherit">Explore sandbox features <span class="go" style="color:inherit">→</span></span></a>
         </div>
       </div>
     </section>
@@ -141,7 +141,7 @@
     <section class="sec" data-tone="white">
       <div class="wrap"><div class="cta" data-r="s">
         <span class="cta__blob" style="width:300px;height:300px;left:-80px;top:-80px;background:var(--sky-300)"></span><span class="cta__blob" style="width:260px;height:260px;right:-60px;bottom:-90px;background:var(--pink-300);animation-delay:-3s"></span>
-        <span class="eyebrow" style="color:#2F4FCF">Zero cost, purely educational</span>
+        <span class="eyebrow" style="color:#9A4600">Zero cost, purely educational</span>
         <h2 class="h-l">Build financial confidence <span class="serif">before you invest a single rupee.</span></h2>
         <p class="lede">Join thousands of students and young professionals who learn the mechanics of wealth, asset allocation, and market psychology risk-free.</p>
         <div class="row" style="justify-content:center"><a class="btn btn--lg" href="#onboarding" data-cursor="Start">Get started for free ${ARR}</a><a class="btn btn--ghost btn--lg" href="#curriculum">Explore 7-topic syllabus</a></div>
@@ -177,7 +177,7 @@
       // feature board with live previews
       const prev = $('#fprev', root); let fi = 2, fauto = true;
       const previews = [
-        () => `<div class="card" style="box-shadow:var(--sh-3)"><div class="row between"><b>Your 7-topic path</b><span class="tag tag--sky">${TD.coursePct()}% done</span></div><div class="mini-list mt">${D.TOPICS.slice(0, 5).map((t, i) => `<a class="mini" href="#topic-${t.id}" data-tone="${TONES[i % 4]}"><span class="n">${pad(t.order)}</span><span><b>${esc(t.title)}</b><small>${t.duration} • ${t.level}</small></span><span class="mono">${TD.topicDone(t)}/${t.lessons.length}</span></a>`).join('')}</div><a class="link mt" style="display:inline-block" href="#curriculum">Explore curriculum →</a></div>`,
+        () => `<div class="card" style="box-shadow:var(--sh-3)"><div class="row between"><b>Your 7-topic path</b><span class="tag tag--sky">${TD.coursePct()}% done</span></div><div class="mini-list mt">${D.TOPICS.slice(0, 5).map((t, i) => `<a class="mini" href="#topic-${t.id}" data-tone="${TONES[i % 5]}"><span class="n">${pad(t.order)}</span><span><b>${esc(t.title)}</b><small>${t.duration} • ${t.level}</small></span><span class="mono">${TD.topicDone(t)}/${t.lessons.length}</span></a>`).join('')}</div><a class="link mt" style="display:inline-block" href="#curriculum">Explore curriculum →</a></div>`,
         () => { const q = D.TOPICS[1].questions[0]; return `<div class="card" style="box-shadow:var(--sh-3)"><span class="tag tag--lav">Concept check · misconception detection active</span><p class="mt" style="font-weight:700">${esc(q.scenario)}</p><div class="opts" id="fp-opts">${q.options.map(o => `<button type="button" class="opt" data-ok="${o.ok}" data-m="${esc(o.misconception || '')}" data-x="${esc(o.explanation)}"><span class="k">${o.id}</span>${esc(o.text)}</button>`).join('')}</div><div id="fp-fb"></div></div>`; },
         () => `<div class="card" style="box-shadow:var(--sh-3)"><div class="row between"><div><b>Virtual Portfolio Sandbox</b><p class="mono muted">Live ₹10,000 Allocation Preview</p></div><span class="tag tag--cream" id="ap-tag"><i></i>Balanced</span></div>
           <div class="row mt" style="gap:22px;align-items:center;flex-wrap:nowrap"><svg class="donut" viewBox="0 0 42 42" aria-hidden="true" id="ap-donut"></svg><div class="alloc" style="flex:1" id="ap-rows"></div></div>
@@ -230,7 +230,7 @@
     title: 'How It Works',
     render: () => `
     <section class="sec phero" data-tone="sky"><div class="wrap"><span class="eyebrow">The proven pedagogy</span><h1 class="h-l">How TO DIRECT turns curiosity into <span class="serif">financial mastery.</span></h1><p class="lede mt">A sequenced 6-stage continuum connecting diagnostics, foundational learning, misconception checking, AI guidance, and simulated practice.</p></div></section>
-    <section class="sec" data-tone="white"><div class="wrap"><div class="stages" id="stages">${D.STAGES.map((s, i) => `<div class="stage" data-r data-d="${i * 40}"><span class="stage__n">${pad(i + 1)}</span><div class="card card--hover"><span class="mono muted">Stage ${pad(i + 1)}</span><h3 class="mt-s">${esc(s.t)}</h3><p class="muted">${esc(s.d)}</p><p class="note mt-s" data-tone="${TONES[i % 4]}">${esc(s.n)}</p></div><a class="btn btn--soft btn--sm" href="${s.go}">Try it ${ARR}</a></div>`).join('')}</div></div></section>
+    <section class="sec" data-tone="white"><div class="wrap"><div class="stages" id="stages">${D.STAGES.map((s, i) => `<div class="stage" data-r data-d="${i * 40}"><span class="stage__n">${pad(i + 1)}</span><div class="card card--hover"><span class="mono muted">Stage ${pad(i + 1)}</span><h3 class="mt-s">${esc(s.t)}</h3><p class="muted">${esc(s.d)}</p><p class="note mt-s" data-tone="${TONES[i % 5]}">${esc(s.n)}</p></div><a class="btn btn--soft btn--sm" href="${s.go}">Try it ${ARR}</a></div>`).join('')}</div></div></section>
     <section class="sec" data-tone="lav"><div class="wrap"><div class="sec-head" data-r><span class="eyebrow">Not another trading app</span><h2 class="h-m">Why We Are Different From Brokerage &amp; Trading Apps</h2></div>
       <div class="tablewrap" data-r><table class="cmp"><thead><tr><th scope="col">Dimension</th><th scope="col">TO DIRECT</th><th scope="col">Brokerage &amp; trading apps</th></tr></thead><tbody>${D.COMPARE.map(r => `<tr><th scope="row" style="text-transform:none;font-family:var(--f-d);font-size:.95rem;color:var(--ink);font-weight:700;letter-spacing:0">${esc(r[0])}</th><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div></section>
     <section class="sec" data-tone="white"><div class="wrap"><div class="cta" data-r="s"><h2 class="h-m">Ready to experience the learning journey firsthand?</h2><p class="lede">Complete the 5-minute baseline diagnostic and start building real financial confidence today.</p><a class="btn btn--lg" href="#baseline">Start free assessment ${ARR}</a></div></div></section>
@@ -249,7 +249,7 @@
     <section class="sec phero" data-tone="cream"><div class="wrap"><span class="eyebrow">Comprehensive curriculum</span><h1 class="h-l">The 7 Core Topics of <span class="serif">Unshakable Financial Literacy</span></h1><p class="lede mt">Strictly aligned with established personal finance principles and SEBI non-advisory standards. Master each module at your own pace before taking on the ₹10,000 capstone simulation.</p>
       <div class="chips mt" role="navigation" aria-label="Jump to topic">${D.TOPICS.map(t => `<a class="chip" href="#curriculum" data-scroll-to="t-${t.id}" style="text-decoration:none">${pad(t.order)} ${esc(t.title)}</a>`).join('')}</div></div></section>
     <section class="sec" data-tone="white"><div class="wrap">${D.TOPICS.map((t, i) => `
-      <article class="topic card" id="t-${t.id}" data-tone="${TONES[i % 4]}" data-r>
+      <article class="topic card" id="t-${t.id}" data-tone="${TONES[i % 5]}" data-r>
         <div><div class="row"><span class="mono muted">Topic ${pad(t.order)}</span><span class="tag">${esc(t.level)}</span></div><h2>${esc(t.title)}</h2><p style="font-weight:600">${esc(t.tagline)}</p><p class="muted mt-s">${esc(t.overview)}</p>
           <div class="row mt" style="gap:26px"><div class="stat"><b>${t.mins}</b><span>mins total</span></div><div class="stat"><b>${t.lessons.length}</b><span>core lessons</span></div></div>
           <a class="btn mt" href="#topic-${t.id}">Start Topic ${pad(t.order)} ${ARR}</a>
@@ -281,7 +281,7 @@
   });
   function insCard(i) {
     const c = TD.chg(i.id), up = c >= 0, x = TD.px[i.id];
-    return `<div class="card card--hover ins" data-ins="${i.id}"><div class="ins__top"><div><b>${esc(i.name)}</b><div class="row" style="gap:6px;margin-top:4px"><span class="mono muted">${i.ticker}</span><span class="tag tag--${{ equity: 'sky', debt: 'lav', gold: 'amber', liquid: 'cream' }[i.category]}">${i.category}</span></div></div><span class="tag ${i.risk.indexOf('Low') > -1 ? 'tag--cream' : i.risk === 'High' ? 'tag--pink' : 'tag--sky'}">${i.risk} risk</span></div>
+    return `<div class="card card--hover ins" data-ins="${i.id}"><div class="ins__top"><div><b>${esc(i.name)}</b><div class="row" style="gap:6px;margin-top:4px"><span class="mono muted">${i.ticker}</span><span class="tag tag--${{ equity: 'sky', debt: 'lav', gold: 'orange', liquid: 'cream' }[i.category]}">${i.category}</span></div></div><span class="tag ${i.risk.indexOf('Low') > -1 ? 'tag--cream' : i.risk === 'High' ? 'tag--pink' : 'tag--sky'}">${i.risk} risk</span></div>
       <p class="muted" style="font-size:.9rem">${esc(i.description)}</p>
       <div class="sparkbox">${TD.spark(x.hist, 300, 46, up)}</div>
       <div class="row between"><span class="ins__px">${inr(x.p, 2)}</span><span class="${up ? 'up' : 'down'} chg" style="font-weight:800">${up ? '+' : ''}${c.toFixed(2)}%</span></div>

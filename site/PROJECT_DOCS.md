@@ -2,7 +2,7 @@
 
 ## PROJECT_BRIEF
 - **Client:** TO DIRECT ("Learn before you invest"), a financial-literacy platform for Indian youth.
-- **Ask (v2):**
+- **Ask (v2, palette revised):** bright light palette only (cream, cream green, baby blue, cyan, light and baby pink, baby orange); no dark surfaces. Light theme by default.
   - Rebuild every page and feature of the client's draft (todirect.vercel.app, public site and learner app) with a new palette: sky blue, white, cream green, baby pink and lavender.
   - Lead with animation, interactivity, UI/UX and gamification.
 - **"Invest in real life"** means the ₹10,000 virtual sandbox, used before opening a real Demat account. No real money moves anywhere.
@@ -29,11 +29,13 @@
 
 | Role | Colours |
 |---|---|
-| Sky | `#8FD0F5`, `#4FB3EC` |
-| Cream green | `#EAF2DC`, `#C3DDA2` |
-| Baby pink | `#F8D3DF`, `#F2A7BF` |
-| Lavender | `#DCD5F7`, `#B3A6EE` |
-| Text (logo navy) | `#16203A` on white or `#F4F9FD` |
+| Baby blue | `#C2E4FF`, `#9FD4FF` |
+| Cream green | `#E6F4D7`, `#B5DC92` |
+| Baby / light pink | `#FFCCDC`, `#FFA9C4` |
+| Cyan | `#A8EEF5`, `#5EDDEB` |
+| Baby orange | `#FFD6AE`, `#FFB77A` |
+| Cream (page) | `#FFFBF2` |
+| Text (deep ink, the only dark colour) | `#24304A` |
 | Logo blue | `#5B7CF0` |
 
   - Dark theme, with "light islands" that keep the pastel hero surfaces in both themes.

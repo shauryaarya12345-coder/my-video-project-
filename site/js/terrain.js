@@ -63,8 +63,8 @@
   let needs = true, fcount = 0, lastScrollY = -1;
   // line colour per section tone (light / dark), alpha
   const TONES = {
-    light: { sky: [79, 179, 236, .30], cream: [110, 160, 70, .30], lav: [120, 100, 220, .26], pink: [220, 110, 150, .26], white: [91, 124, 240, .16], app: [120, 130, 200, .13] },
-    dark: { sky: [110, 195, 242, .22], cream: [150, 200, 120, .2], lav: [170, 155, 245, .22], pink: [240, 150, 190, .2], white: [125, 151, 247, .16], app: [150, 160, 230, .12] }
+    light: { sky: [95, 170, 240, .30], cream: [120, 180, 80, .30], lav: [30, 185, 205, .28], pink: [240, 120, 160, .28], orange: [255, 150, 80, .30], white: [255, 160, 110, .20], app: [240, 140, 150, .13] },
+    dark: { sky: [120, 195, 250, .22], cream: [160, 210, 130, .2], lav: [80, 215, 230, .22], pink: [250, 160, 190, .2], orange: [255, 180, 120, .2], white: [255, 180, 130, .16], app: [250, 170, 170, .12] }
   };
   let secs = [], mode = 'light';
   function collect() { secs = Array.from(document.querySelectorAll('#view .sec[data-tone]')); mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; needs = true; }

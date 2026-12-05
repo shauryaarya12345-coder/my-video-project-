@@ -29,7 +29,7 @@
     return {
       v: 3, signedIn: false, onboarded: false, baselineDone: false, baselineScore: null,
       user: { name: 'Govardhan', email: 'govardhan@example.com', track: 'student', goal: 'Learn foundational investing & avoid costly rookie mistakes' },
-      settings: { theme: 'system', rigor: 'standard', rationale: true, audio: true, srs: true, news: true },
+      settings: { theme: 'light', rigor: 'standard', rationale: true, audio: true, srs: true, news: true },
       done: ['mf-1', 'mf-2', 'sc-1'], quiz: {}, streakRun: 0,
       mis: [{ t: 'Arithmetic Calculation Error', when: 'Yesterday', topic: 'Saving & Compounding' }],
       pf: { cash: 4500, h: { nifty50: { u: 15, avg: 245.5 }, liquid_fd: { u: 18, avg: 100 } },
@@ -138,7 +138,7 @@
 
   /* confetti (pastel), rendered on the shared clock */
   const cf = document.getElementById('confetti'), cctx = cf.getContext('2d'); let parts = [];
-  const COLS = ['#8FD0F5', '#B3A6EE', '#F2A7BF', '#C3DDA2', '#5B7CF0', '#FFFFFF'];
+  const COLS = ['#9FD4FF', '#5EDDEB', '#FFA9C4', '#B5DC92', '#FFB77A', '#FFE3EC', '#FFFFFF'];
   TD.confetti = (x, y) => {
     if (reduced) return;
     const dpr = Math.min(2, devicePixelRatio || 1); cf.width = innerWidth * dpr; cf.height = innerHeight * dpr; cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
