@@ -67,7 +67,7 @@
     dark: { sky: [120, 195, 250, .22], cream: [160, 210, 130, .2], lav: [80, 215, 230, .22], pink: [250, 160, 190, .2], orange: [255, 180, 120, .2], white: [255, 180, 130, .16], app: [250, 170, 170, .12] }
   };
   let secs = [], mode = 'light';
-  function collect() { secs = Array.from(document.querySelectorAll('#view .sec[data-tone]')); mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; needs = true; }
+  function collect() { secs = Array.from(document.querySelectorAll('#view .sec[data-tone]')); mode = document.documentElement.getAttribute('data-mode') === 'dark' ? 'dark' : 'light'; needs = true; }
   TD.on('route', () => setTimeout(collect, 30)); TD.on('theme', collect);
 
   function draw(now) {

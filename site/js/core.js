@@ -45,6 +45,7 @@
     return seed();
   }
   TD.state = load();
+  if (TD.state.pal !== 2) { TD.state.pal = 2; TD.state.settings.theme = 'light'; } // bright palette: everyone starts in light
   TD.save = () => { try { localStorage.setItem(KEY, JSON.stringify(TD.state)); } catch (e) { /* quota / private */ } };
   TD.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } TD.state = seed(); TD.save(); };
   // daily streak
@@ -52,7 +53,7 @@
 
   /* ---------- theme ---------- */
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  TD.applyTheme = () => { const t = TD.state.settings.theme; document.documentElement.setAttribute('data-theme', t === 'system' ? (dark.matches ? 'dark' : 'light') : t); TD.emit('theme'); };
+  TD.applyTheme = () => { const t = TD.state.settings.theme; document.documentElement.setAttribute('data-mode', t === 'system' ? (dark.matches ? 'dark' : 'light') : t); TD.emit('theme'); };
   dark.addEventListener && dark.addEventListener('change', () => TD.state.settings.theme === 'system' && TD.applyTheme());
 
   /* ---------- tiny event bus ---------- */
