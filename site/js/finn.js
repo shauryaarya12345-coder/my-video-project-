@@ -1,132 +1,105 @@
-/* TO DIRECT · Finn, the uncle guide.
-   PREVIEW: scripted, syllabus-grounded answers. No AI model is connected here.
-   Phase 2 swaps `answer()` for a server endpoint (key held server-side, never in this file). */
+/* TO DIRECT · Finn, the uncle-coach. Scripted, syllabus-grounded answers carried over from the
+   client's draft (live AI is Phase 2). He also nudges: on every screen he says what to do next. */
 (function () {
   'use strict';
-  const TD = window.TD; if (!TD) return;
-  const { $, $$ } = TD;
-  const drawer = $('#finn-drawer'), msgs = $('#msgs'), chips = $('#chips'), form = $('#ask'), inp = $('#ask-in');
-  const btn = $('#finn-btn'), tip = $('#finn-tip');
-  const TOPICS = ['Money Foundations', 'Saving & Compounding', 'Inflation & Purchasing Power', 'Investment Vehicles', 'Risk & Diversification', 'Mutual Funds & ETFs', 'Stock Markets & Decision-Making'];
-  const MINS = [25, 30, 25, 35, 30, 35, 40];
+  const TD = window.TD, D = TD.D, $ = TD.$, esc = TD.esc;
 
-  /* Socratic flows (each step: Finn says → user chips) */
-  const FLOWS = {
-    fd: [
-      { f: 'Good question, beta. An 8% FD is steady. But tell me first: if prices rise 6% a year, what does your money really gain?', c: [['About 8%?', 1], ['About 2%?', 2]] },
-      { f: 'That 8% is the number on the receipt. Prices also rose 6%, so the extra you can actually buy is only about 2%. And we haven\'t even counted tax yet. Shall we?', c: [['Yes, count the tax', 2]] },
-      { f: 'Right instinct. Now tax: in the 30% slab, 8% interest becomes 5.6% after tax. Against 6% inflation, your buying power <b>shrinks</b> a little each year. Want to see it in the time machine?', c: [['Show me', 'go:#lab'], ['What else could I do?', 3]] },
-      { f: 'I won\'t tell you what to buy. But ask: how much do you need safe and liquid (an emergency buffer), and how much can wait 5+ years? Topic 05 on diversification walks through that thinking.', c: [['Open the syllabus', 'go:#curriculum']] }
-    ],
-    penny: [
-      { f: 'A ₹20 share and a ₹2,000 share. Which company is bigger?', c: [['The ₹2,000 one', 1], ['Can\'t tell from price', 2]] },
-      { f: 'Careful. Price alone tells you nothing about size. A company with many cheap shares can be worth more than one with few costly shares.', c: [['So what tells me size?', 2]] },
-      { f: 'Market capitalisation: share price × number of shares. "Cheap" is about value versus what the business earns, never just a low price tag. Topic 07 goes deeper into valuation basics.', c: [['Open Topic 07', 'go:#tp-7']] }
-    ],
-    fomo: [
-      { f: 'Everyone\'s buying it, haan? Before anything else: what do you actually know about why it went up?', c: [['A friend said so', 1], ['I saw it on reels', 1]] },
-      { f: 'That is a story, not evidence. Ask three things: Who gains if I buy? What would make this fall? Could I hold it if it dropped 30% tomorrow?', c: [['How do I practise that?', 2]] },
-      { f: 'Exactly what the ₹10,000 sandbox is for. Try the equity sell-off stress test and notice how your mix rides it out, with zero real money.', c: [['Open the sandbox', 'go:#sandbox']] }
-    ]
-  };
-  const STARTERS = [['Should I put all my savings into an 8% fixed deposit?', 'flow:fd'], ['Is a ₹20 penny stock cheap?', 'flow:penny'], ['Everyone\'s buying this. Should I?', 'flow:fomo'], ['What should I do next?', 'next']];
+  const GREET = 'Hello Govardhan! I am Finn, your Socratic finance coach. Ask me about compounding math, inflation mechanics, or let me evaluate your portfolio allocation.';
+  const PROBES = ['Explain the Rule of 72 with an example', 'What is real return vs nominal return?', 'Why is putting all savings in an 8% FD risky with inflation?', 'Evaluate my ₹10,000 portfolio diversification', 'Why are penny stocks considered dangerous traps?'];
 
-  /* grounded quick answers (keyword intents over the TO DIRECT syllabus) */
+  function evalPortfolio() {
+    const p = TD.pf(); const eq = p.pos.filter(x => x.ins.category === 'equity').reduce((a, x) => a + x.w, 0);
+    let s = 'Looking at your sandbox: you have ' + TD.inr(Math.round(p.cash)) + ' in cash and ' + p.pos.length + ' active positions. To maintain prudent diversification, ensure your equity exposure does not exceed 60-70% if you are a beginner, and always maintain an emergency cash buffer!';
+    s += ' Right now equity is about ' + Math.round(eq * 100) + '% of your ' + TD.inr(Math.round(p.total)) + '.';
+    const big = p.pos.find(x => x.w > .6); if (big) s += ' Careful: ' + big.ins.name + ' is over 60% of the portfolio. That is concentration risk.';
+    return s;
+  }
   const INTENTS = [
-    [/\b(tip|which stock|what (stock|share)|buy now|multibagger|recommend)/i, 'I never give stock tips or product picks, beta. That is a promise. I can help you judge any idea yourself: what the business earns, how much risk it adds, and whether you could hold it through a fall.'],
-    [/inflation|purchasing power|cpi|real return/i, 'Inflation is prices rising over time, so each rupee buys a bit less. Real return ≈ (1 + your return) ÷ (1 + inflation) − 1. Try it live in the time machine.', '#lab'],
-    [/\bfd\b|fixed deposit/i, 'An FD gives a fixed interest rate and steadiness. Interest is taxed at your slab, so compare the after-tax rate with inflation before calling it "safe growth".', '#lab'],
-    [/compound|rule of 72|doubl/i, 'Compounding is earning returns on your returns. Rule of 72: years to double ≈ 72 ÷ annual rate. At 8%, about 9 years. Play with it at the Learn camp.', '#route'],
-    [/\bsip\b|systematic/i, 'A SIP (systematic investment plan) means investing a fixed amount at regular intervals. It builds discipline and averages your buying price over time. It is a method, not a guarantee.', '#tp-6'],
-    [/mutual fund|\betf\b|index fund|expense ratio|passive/i, 'A mutual fund pools money from many investors. An index fund or ETF simply tracks an index like the Nifty 50. Watch the expense ratio: it is charged every year, whatever the market does.', '#tp-6'],
-    [/diversif|risk|correlat|allocation/i, 'Diversification spreads money across assets that don\'t all fall together. It reduces unsystematic (single-company) risk; systematic (whole-market) risk remains. Build a mix in the sandbox and stress-test it.', '#sandbox'],
-    [/emergency|buffer/i, 'An emergency buffer is cash you can reach quickly for surprises. TO DIRECT\'s lessons use a 6-month buffer as the target before investing for the long term.', '#tp-1'],
-    [/50.?30.?20|budget/i, 'The 50/30/20 rule: about 50% of income for needs, 30% for wants, 20% for saving and investing. With a small allowance, even 20% of ₹2,000 is a real start.', '#tp-1'],
-    [/demat|broker|account|kyc/i, 'A Demat account holds securities electronically, opened through a SEBI-registered depository participant after KYC. Finish the curriculum and sandbox first, then open one when you understand what you\'d put in it. I won\'t recommend a broker.', '#curriculum'],
-    [/gold|sgb|sovereign/i, 'Gold often behaves differently from shares, which is why many portfolios hold some as a cushion. In the sandbox, Sovereign Gold Bonds sit on the defensive side.', '#sandbox'],
-    [/penny|cheap|market cap/i, 'Price alone doesn\'t tell you if a stock is cheap. Market cap = price × shares. "Cheap" means low value relative to what the business earns.', '#tp-7'],
-    [/credit score|cibil|credit card/i, 'A credit score summarises how reliably you repay. Paying the full card bill on time, every time, builds it. Missing payments drags it down for years.', '#who'],
-    [/hello|hi\b|namaste|hey/i, 'Namaste, beta! I\'m Finn. Ask me about FDs, inflation, SIPs, risk, or tap "What should I do next?"']
+    [/72|doubl/i, () => 'The Rule of 72 is an intuitive mental shortcut: divide 72 by your annual interest rate to find the approximate doubling time. For example, at 12% annual return, your money doubles in ~6 years (72 ÷ 12 = 6). At 6%, it takes 12 years. Notice how a 2x higher return produces 4x more wealth over 24 years!'],
+    [/real|nominal/i, () => 'Nominal return is the raw percentage increase printed on your account statement (e.g. 7% in an FD). Real return is what is left after deducting inflation and taxes. If inflation is 6% and taxes take 1.4%, your real return is -0.4%—you are quietly losing purchasing power!'],
+    [/\bfd\b|fixed deposit|inflation/i, () => 'Fixed deposits are great for short-term liquidity (like an emergency buffer for the next 12 months), but for a 15-year horizon, inflation will systematically erode the purchasing power of cash. That is why combining debt with index equities is vital.'],
+    [/penny|cheap|₹ ?20 share/i, () => 'A ₹20 share price does not mean the stock is \'cheap\'! Price tells you nothing without looking at outstanding shares, earnings, and valuation. Penny stocks usually suffer from illiquidity, opaque financial reporting, and high operator manipulation.'],
+    [/diversif|portfolio|allocation|evaluate/i, evalPortfolio],
+    [/crypto|10x|tip|which stock|buy now|predict|target|f&o|option|intraday|leverage/i, () => 'I do not predict market prices or recommend specific speculative bets. I can teach you the mechanics of volatility, risk-adjusted returns, and emergency buffers instead.'],
+    [/nifty|index fund|etf/i, () => 'A Nifty 50 index fund gives you instant diversification across the top 50 companies in India with ultra-low expense ratios (under 0.1%). It requires a 5+ year horizon to ride out volatility.'],
+    [/50\/30\/20|budget|salary|stipend/i, () => '50% essentials, 30% discretionary wants, 20% minimum savings. Adjust to 60/20/20 in high-rent urban centers, but never sacrifice the 20% savings habit. Automating the transfer on payday guarantees the habit before lifestyle inflation takes over.'],
+    [/emergency|buffer/i, () => 'Never invest money you will need in the next 12 months. A proper buffer covers 3 to 6 months of mandatory living expenses, parked in a high-yield savings account or overnight liquid fund, never in speculative equities.'],
+    [/expense ratio|fee/i, () => 'Fees compound just like returns. Over 25 years, a 1.7% annual fee difference can consume 30% to 40% of your final corpus. Keeping expense ratios low is one of the few guaranteed levers an investor controls.'],
+    [/compound/i, () => 'In compounding, the majority of your final wealth comes not from your contributions but from returns earned on previous returns. ₹5,000 a month at 12% for 25 years: you put in ₹15 Lakhs, the fund grows to about ₹95 Lakhs.'],
+    [/sip|crash|fall|drop|panic/i, () => 'Market corrections are a natural feature of equity investing. Selling during a downturn locks in paper losses; a disciplined SIP keeps buying more units at lower prices. Have a rule-based plan before the storm, not during it.'],
+    [/debt|credit card|loan/i, () => 'Credit card rollover charges (36-42% APR) destroy wealth faster than any investment can build it. Always clear toxic consumer debt before investing in equity markets.']
   ];
-
-  /* what to do / learn next */
-  function nextStep() {
-    const q = TD.QUESTS.find(q => !TD.G.done[q.id] && q.tip);
-    const n = Object.keys(TD.G.done).length; const ti = Math.min(6, Math.floor(n / 1.5));
-    return { q, topic: `Topic ${String(ti + 1).padStart(2, '0')} · ${TOPICS[ti]} (${MINS[ti]} min)` };
-  }
-  function nextText() {
-    const { q, topic } = nextStep();
-    return q ? `${q.tip} After that, learn <b>${topic}</b>.` : `You've done every quest, beta. Proud of you! Next to learn: <b>${topic}</b>.`;
+  const FOLLOW = { gentle: '', standard: '', rigorous: ' Now you try: can you restate that in one sentence, using your own numbers?' };
+  function reply(q) {
+    const hit = INTENTS.find(i => i[0].test(q));
+    const base = hit ? hit[1]() : 'That is an essential financial concept. Let us break it down into core principles: what is your time horizon, and how does purchasing power factor in?';
+    const rig = TD.state.settings.rigor;
+    return (rig === 'gentle' && hit ? 'Good question, no judgement here. ' : '') + base + (FOLLOW[rig] || '');
   }
 
-  /* chat rendering */
-  let busy = false;
-  function add(who, html, act) {
-    const m = document.createElement('div'); m.className = 'm m--' + who;
-    if (who === 'u') m.textContent = html; else m.innerHTML = html;
-    if (act) { const a = document.createElement('a'); a.className = 'act'; a.href = act; a.textContent = 'Take me there →'; m.appendChild(document.createElement('br')); m.appendChild(a); }
-    msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight;
+  /* chat renderer shared by the drawer and the Finn Coach page */
+  function talk(on) { document.body.classList.toggle('talking', on); }
+  function thread(box, chipsBox) {
+    const add = (who, text) => {
+      const b = document.createElement('div'); b.className = 'bub bub--' + who;
+      b.innerHTML = who === 'f' ? '<span class="mono">Finn coach</span>' + esc(text) : esc(text);
+      box.appendChild(b); box.scrollTop = box.scrollHeight; return b;
+    };
+    const ask = q => {
+      q = String(q || '').trim().slice(0, 200); if (!q) return;
+      add('u', q);
+      const t = document.createElement('div'); t.className = 'bub bub--f typing'; t.setAttribute('aria-label', 'Finn is typing'); t.innerHTML = '<i></i><i></i><i></i>';
+      box.appendChild(t); box.scrollTop = box.scrollHeight; talk(true);
+      setTimeout(() => {
+        t.remove(); add('f', reply(q)); talk(false); TD.chime('tap');
+        TD.state.chats++; TD.save(); TD.quest('finn');
+      }, TD.reduced ? 50 : 650 + Math.random() * 400);
+    };
+    if (chipsBox) { chipsBox.innerHTML = PROBES.map(p => '<button type="button" class="chip">' + esc(p) + '</button>').join(''); chipsBox.onclick = e => { const c = e.target.closest('.chip'); if (c) ask(c.textContent); }; }
+    return { add, ask };
   }
-  function say(html, act, then) {
-    busy = true;
-    const t = document.createElement('div'); t.className = 'm m--f typing'; t.innerHTML = '<i></i><i></i><i></i>';
-    msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
-    document.querySelectorAll('.finn__art, .drawer__av').forEach(s => s.classList.add('talking'));
-    setTimeout(() => {
-      t.remove(); add('f', html, act); busy = false;
-      document.querySelectorAll('.talking').forEach(s => s.classList.remove('talking'));
-      if (then) then();
-    }, TD.reduced ? 0 : Math.min(1400, 450 + html.length * 6));
-  }
-  function setChips(list) {
-    chips.innerHTML = '';
-    list.forEach(([label, val]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => pick(label, val)); chips.appendChild(b); });
-  }
-  let flow = null;
-  function runFlow(name, step) {
-    flow = name; const s = FLOWS[name][step];
-    say(s.f, null, () => setChips(s.c.concat([['Something else', 'menu']])));
-  }
-  function pick(label, val) {
-    if (busy) return;
-    add('u', label); TD.complete('finn');
-    if (typeof val === 'number') return runFlow(flow, val);
-    if (val === 'menu') return say('Ask me anything, beta. Or pick one:', null, () => setChips(STARTERS));
-    if (val === 'next') { const { q } = nextStep(); return say(nextText(), q && q.go, () => setChips(STARTERS)); }
-    if (val.startsWith('flow:')) return runFlow(val.slice(5), 0);
-    if (val.startsWith('go:')) { const target = val.slice(3); say('Chalo, let\'s go.', target, () => setChips(STARTERS)); return; }
-  }
-  function answer(text) {
-    for (const [re, a, go] of INTENTS) if (re.test(text)) return { a, go };
-    return { a: 'That one needs the full Finn brain, which isn\'t connected in this preview. Try asking about FDs, inflation, compounding, SIPs, index funds, risk or Demat accounts.' };
-  }
-  form.addEventListener('submit', e => {
-    e.preventDefault(); const v = inp.value.trim(); if (!v || busy) return;
-    inp.value = ''; add('u', v); TD.complete('finn');
-    const r = answer(v); say(r.a, r.go, () => setChips(STARTERS));
-  });
 
-  /* open / close */
-  let greeted = false;
-  function open(opener) {
-    TD.openDrawer(drawer, opener); tip.hidden = true;
-    if (!greeted) { greeted = true; say(`Namaste! I'm <b>Finn</b>, your money uncle. I won't give stock tips, only better questions. ${nextText()}`, null, () => setChips(STARTERS)); }
+  /* drawer */
+  const btn = $('#finn-btn'), dr = $('#finn-drawer'), tip = $('#finn-tip');
+  const T = thread($('#drawer-msgs'), $('#drawer-chips'));
+  T.add('f', GREET);
+  function open(q) {
+    dr.hidden = false; btn.setAttribute('aria-expanded', 'true'); tip.hidden = true;
+    setTimeout(() => $('#drawer-in').focus(), 60); if (q) T.ask(q);
   }
-  btn.addEventListener('click', () => drawer.hidden ? open(btn) : TD.closeDrawer(drawer));
-  $('#finn-open-2').addEventListener('click', e => open(e.currentTarget));
-  $('#finn-x').addEventListener('click', () => TD.closeDrawer(drawer));
-  drawer.addEventListener('click', e => { if (e.target.closest('a.act')) TD.closeDrawer(drawer); });
+  function close() { if (dr.hidden) return; dr.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
+  btn.addEventListener('click', () => (dr.hidden ? open() : close()));
+  $('#finn-x').addEventListener('click', close);
+  $('#drawer-ask').addEventListener('submit', e => { e.preventDefault(); const i = $('#drawer-in'); T.ask(i.value); i.value = ''; });
+  TD.on('escape', close);
+  document.addEventListener('click', e => { const a = e.target.closest('[data-finn]'); if (!a) return; e.preventDefault(); open(a.dataset.finn || ''); });
 
-  /* nudges: Finn pops up with what to do next (not too often) */
-  let lastNudge = 0;
-  function nudge(force) {
-    if (!drawer.hidden) return;
-    const now = Date.now(); if (!force && now - lastNudge < 25000) return; lastNudge = now;
-    const { q } = nextStep(); if (!q) return;
-    tip.innerHTML = `<b>Finn suggests</b>${q.tip}`; tip.hidden = false;
-    clearTimeout(nudge.t); nudge.t = setTimeout(() => { tip.hidden = true; }, 7000);
+  /* uncle nudges: what to do / watch next, per screen */
+  function nudge(route) {
+    const s = TD.state, nl = TD.nextLesson();
+    const N = {
+      home: s.baselineDone ? ['Welcome back, beta. Your next lesson is ready: “' + nl.title + '”.', '#lesson-' + nl.id] : ['Namaste! I am Finn. Start with the 5-question baseline. Three minutes, zero judgement.', '#baseline'],
+      'how-it-works': ['Six stages, one rule: understand first, money later. Stage 1 is the baseline.', '#baseline'],
+      curriculum: ['Start with Topic 01. Every topic after it leans on cashflow basics.', '#topic-money-foundations'],
+      practice: ['Before you touch the sandbox, read the 3 guardrails. They are there to protect you.', '#app-practice'],
+      app: ['Today: finish “' + nl.title + '”, then watch the Rule of 72 video to the end.', '#lesson-' + nl.id],
+      'app-learn': ['Pick up where you stopped: ' + nl.title + '.', '#lesson-' + nl.id],
+      'app-practice': ['Write the reason before every trade. If you cannot write it, do not place it.', null],
+      'app-quizzes': ['Inflation & Stock Valuation need attention. Try the live adaptive test.', null],
+      'app-playground': ['Try the SIP calculator with ₹2,000 a month for 20 years. Then double the years.', null],
+      lesson: ['Play with the sandbox in this lesson. Numbers you move yourself stick longer.', null],
+      quiz: ['Take your time. A wrong answer here is cheaper than a wrong trade later.', null],
+      baseline: ['No pressure. This is only to know where to start you.', null]
+    }[route];
+    if (!N || sessionStorage.getItem('td.n.' + route) || !dr.hidden) return;
+    try { sessionStorage.setItem('td.n.' + route, 1); } catch (e) { }
+    tip.innerHTML = '<span class="mono">Finn says</span>' + esc(N[0]);
+    tip.hidden = false; talk(true); setTimeout(() => talk(false), 1400);
+    tip.dataset.go = N[1] || '';
+    clearTimeout(nudge.t); nudge.t = setTimeout(() => { tip.hidden = true; }, 8000);
   }
-  setTimeout(() => nudge(true), 4200);
-  document.addEventListener('td:progress', () => setTimeout(nudge, 3600));
+  tip.addEventListener('click', e => { e.stopPropagation(); tip.hidden = true; if (tip.dataset.go) TD.go(tip.dataset.go); else open(); });
+  TD.on('route', r => { tip.hidden = true; clearTimeout(nudge.t2); nudge.t2 = setTimeout(() => nudge(r.name), 1800); });
+
+  TD.finn = { open, close, reply, thread, GREET, PROBES, evalPortfolio };
 })();

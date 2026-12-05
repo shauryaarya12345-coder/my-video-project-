@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="no-js">
+<html lang="en" class="no-js" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,507 +9,129 @@
 <meta property="og:description" content="A premium financial learning platform for students and young professionals. Demonstrating understanding before you risk real money.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0B1E3F">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1E3F'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2325C4D8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23F6F5EE' stroke-width='2'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23FF7A1A'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#CDEBFB">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%235B7CF0'/%3E%3Ccircle cx='20' cy='20' r='11' fill='%2316203A' stroke='%23fff' stroke-width='2.5'/%3E%3Cpath d='M18 15l5 5-5 5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script>document.documentElement.className='js';</script>
+<link rel="stylesheet" href="css/main.css">
+<script>
+  /* theme before first paint (no flash) + js flag */
+  (function(){var d=document.documentElement;d.className='js';var t='system';try{var s=JSON.parse(localStorage.getItem('todirect.state.v3')||'null');if(s&&s.settings&&s.settings.theme)t=s.settings.theme}catch(e){}
+  if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t)})();
+</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#view" data-skip>Skip to content</a>
 
-<!-- Fixed living terrain (canvas 2D). Decorative. -->
 <canvas id="terrain" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
+<div id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<!-- Loader (JS only) -->
 <div id="loader" aria-hidden="true">
   <div class="loader__inner">
     <svg viewBox="0 0 120 120" class="loader__rings"><circle cx="60" cy="60" r="12"/><circle cx="60" cy="60" r="26"/><circle cx="60" cy="60" r="40"/><circle cx="60" cy="60" r="54"/></svg>
+    <p class="loader__word"><span>to</span><em>direct</em></p>
     <p class="mono">Surveying terrain <span id="loader-n">0</span>%</p>
-    <p class="loader__word">TO DIRECT</p>
   </div>
 </div>
 
-<!-- Custom cursor (fine pointers only) -->
 <div id="cur" aria-hidden="true"><span class="cur__dot"></span><span class="cur__ring"><span class="cur__label"></span></span></div>
-
-<!-- Level-up / toast layers -->
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toasts" role="status" aria-live="polite"></div>
-<div id="levelup" aria-live="assertive" hidden>
-  <p class="mono">Level up</p>
-  <p class="levelup__name" id="levelup-name">Trailhead</p>
-  <p class="levelup__sub" id="levelup-sub"></p>
-</div>
+<div id="levelup" aria-live="assertive" hidden><p class="mono">Level up</p><p class="levelup__name" id="levelup-name"></p><p class="levelup__sub" id="levelup-sub"></p></div>
 
-<!-- Inline sprite -->
+<!-- sprites -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="logo-mark" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#5B7CF0"/><circle cx="20" cy="20" r="11" fill="#16203A" stroke="#fff" stroke-width="2.5"/><path d="M18 15l5 5-5 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="finn" viewBox="0 0 200 220">
-      <!-- shoulders / sweater -->
-      <path d="M18 220c4-44 36-62 82-62s78 18 82 62z" fill="#13294F"/>
-      <path d="M72 160c8 14 20 22 28 22s20-8 28-22c-10-6-18-8-28-8s-18 2-28 8z" fill="#6B7A2E"/>
-      <path d="M100 182v38" stroke="#F6F5EE" stroke-width="3" opacity=".5"/>
-      <!-- neck + ears -->
+      <path d="M18 220c4-44 36-62 82-62s78 18 82 62z" fill="#9B8BE6"/>
+      <path d="M72 160c8 14 20 22 28 22s20-8 28-22c-10-6-18-8-28-8s-18 2-28 8z" fill="#F6B8CB"/>
+      <path d="M100 182v38" stroke="#fff" stroke-width="3" opacity=".55"/>
       <rect x="84" y="136" width="32" height="30" rx="12" fill="#B87D4F"/>
       <circle cx="46" cy="94" r="11" fill="#C58B5C"/><circle cx="154" cy="94" r="11" fill="#C58B5C"/>
-      <!-- head -->
       <ellipse cx="100" cy="88" rx="55" ry="60" fill="#C58B5C"/>
-      <!-- hair sides -->
-      <path d="M46 84c-4-34 14-54 36-56-22 10-24 36-22 62z" fill="#C9CED4"/>
-      <path d="M154 84c4-34-14-54-36-56 22 10 24 36 22 62z" fill="#C9CED4"/>
-      <!-- brows -->
-      <g class="finn__brows" fill="none" stroke="#4A4F57" stroke-width="5" stroke-linecap="round">
-        <path d="M68 66q12-8 24-2"/><path d="M108 64q12-6 24 2"/>
-      </g>
-      <!-- glasses -->
-      <g fill="#F6F5EE" fill-opacity=".35" stroke="#0B1E3F" stroke-width="4">
-        <circle cx="80" cy="88" r="18"/><circle cx="120" cy="88" r="18"/>
-      </g>
-      <path d="M98 86q2-4 4 0" stroke="#0B1E3F" stroke-width="4" fill="none"/>
-      <path d="M62 84l-14-4M138 84l14-4" stroke="#0B1E3F" stroke-width="4"/>
-      <!-- eyes -->
-      <g class="finn__eyes" fill="#0B1E3F"><ellipse cx="80" cy="90" rx="4.5" ry="5.5"/><ellipse cx="120" cy="90" rx="4.5" ry="5.5"/></g>
-      <!-- nose -->
+      <path d="M46 84c-4-34 14-54 36-56-22 10-24 36-22 62z" fill="#D7DCE3"/>
+      <path d="M154 84c4-34-14-54-36-56 22 10 24 36 22 62z" fill="#D7DCE3"/>
+      <g class="finn__brows" fill="none" stroke="#4A4F57" stroke-width="5" stroke-linecap="round"><path d="M68 66q12-8 24-2"/><path d="M108 64q12-6 24 2"/></g>
+      <g fill="#fff" fill-opacity=".35" stroke="#16203A" stroke-width="4"><circle cx="80" cy="88" r="18"/><circle cx="120" cy="88" r="18"/></g>
+      <path d="M98 86q2-4 4 0" stroke="#16203A" stroke-width="4" fill="none"/>
+      <path d="M62 84l-14-4M138 84l14-4" stroke="#16203A" stroke-width="4"/>
+      <g class="finn__eyes" fill="#16203A"><ellipse cx="80" cy="90" rx="4.5" ry="5.5"/><ellipse cx="120" cy="90" rx="4.5" ry="5.5"/></g>
       <path d="M100 96q-6 14 0 18q6 2 8-2" stroke="#9C6A3F" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <!-- moustache -->
       <path d="M64 124q18-18 36-6q18-12 36 6q-18-2-36 4q-18-6-36-4z" fill="#4A4F57"/>
-      <!-- mouth -->
       <g class="finn__mouth"><path d="M84 138q16 12 32 0" stroke="#7A2E2E" stroke-width="5" fill="none" stroke-linecap="round"/></g>
-      <!-- topi-free cap: small orange pin on lapel -->
-      <circle cx="148" cy="176" r="6" fill="#FF7A1A"/>
+      <circle cx="148" cy="176" r="6" fill="#5B7CF0"/>
     </symbol>
   </defs>
 </svg>
 
-<!-- Announcement -->
-<aside class="announce" aria-label="Announcement">
-  <p>Introducing the new <b>TO DIRECT</b>, built to handle all of the foundational work around money and investing. <a href="#route" data-cursor="Go">Learn more</a></p>
+<!-- Public chrome -->
+<aside class="announce" id="announce" aria-label="Announcement">
+  <p>Introducing the new <b>TO DIRECT</b>, built to handle all of the foundational work around money and investing. <a href="#how-it-works" data-cursor="Go">Learn more</a></p>
 </aside>
-
 <header class="nav" id="nav">
-  <a class="brand" href="#top" aria-label="TO DIRECT home" data-cursor="Home">
-    <svg viewBox="0 0 40 40" class="brand__mark" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="2" opacity=".65"/><circle cx="20" cy="20" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="31" cy="9" r="3.5" fill="#FF7A1A"/></svg>
-    <span class="brand__word">TO DIRECT</span>
-  </a>
+  <a class="logo" href="#home" data-cursor="Home"><svg class="logo__mark" aria-hidden="true"><use href="#logo-mark"/></svg><span class="logo__word"><span>to</span><em>direct</em></span></a>
   <nav class="nav__links" aria-label="Primary">
-    <a href="#curriculum" data-cursor="Go">Curriculum</a>
-    <a href="#route" data-cursor="Go">How It Works</a>
-    <a href="#sandbox" data-cursor="Go">₹10K Sandbox</a>
-    <a href="#ethics" data-cursor="Go">Pedagogy &amp; Ethics</a>
-    <a href="#join" data-cursor="Go">Talk to educators</a>
+    <a href="#curriculum" data-nav="curriculum">Curriculum</a>
+    <a href="#how-it-works" data-nav="how-it-works">How It Works</a>
+    <a href="#practice" data-nav="practice">₹10K Sandbox</a>
+    <a href="#about" data-nav="about">Pedagogy &amp; Ethics</a>
+    <a href="#about" data-nav="talk" data-scroll-to="contact">Talk to educators</a>
   </nav>
   <button class="hud" id="hud" type="button" aria-haspopup="dialog" aria-controls="log" data-cursor="Trail log">
     <span class="hud__lv"><small>LV</small><b id="hud-lv">1</b></span>
-    <span class="hud__col">
-      <span class="hud__name" id="hud-name">Base Camp</span>
-      <span class="hud__bar"><i id="hud-bar"></i></span>
-    </span>
+    <span class="hud__col"><span class="hud__name" id="hud-name">Base Camp</span><span class="hud__bar"><i id="hud-bar"></i></span></span>
     <span class="hud__xp"><b id="hud-xp">0</b><small>XP</small></span>
-    <span class="hud__streak" title="Day streak"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg><b id="hud-streak">1</b></span>
+    <span class="sr">Open trail log:</span><span class="hud__streak" title="Day streak"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg><b id="hud-streak">1</b></span>
   </button>
-  <a class="btn btn--sm nav__cta" href="#join" data-cursor="Start">Get started free</a>
+  <a class="btn btn--ghost btn--sm nav__login" href="#sign-in" id="nav-login">Log in</a>
+  <a class="btn btn--sm nav__cta" href="#onboarding" id="nav-cta" data-cursor="Start">Get started free</a>
   <button class="nav__burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span></button>
 </header>
 <div class="mnav" id="mnav" hidden>
-  <a href="#curriculum">Curriculum</a><a href="#route">How It Works</a><a href="#sandbox">₹10K Sandbox</a><a href="#ethics">Pedagogy &amp; Ethics</a><a href="#join">Talk to educators</a><a href="#join" class="mnav__cta">Get started free</a>
+  <a href="#curriculum">Curriculum</a><a href="#how-it-works">How It Works</a><a href="#practice">₹10K Sandbox</a><a href="#about">Pedagogy &amp; Ethics</a><a href="#sign-in">Log in</a><a href="#onboarding" class="mnav__cta">Get started free</a>
 </div>
 
-<main id="main">
+<main id="view" tabindex="-1"></main>
 
-<!-- 01 HERO ─────────────────────────────────────────────── -->
-<section class="hero" id="top" data-theme="paper">
-  <div class="hero__inner wrap">
-    <p class="eyebrow"><span>01</span> Field guide to money · Edition 2026</p>
-    <h1 class="hero__h" id="hero-h" aria-label="Learn before you invest.">
-      <span class="hl" data-split>Learn</span>
-      <span class="hl" data-split>Before</span>
-      <span class="hl hl--last"><i class="hl__you" data-split-i>you</i><span data-split>Invest<b class="dot">.</b></span></span>
-    </h1>
-    <div class="hero__row">
-      <p class="hero__lead">India's First Youth Focused Financial Investment Learning Platform.</p>
-      <div class="hero__cta">
-        <a class="btn btn--big" href="#join" data-magnet data-cursor="Start">Start learning free <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <div class="hero__sso" role="group" aria-label="Sign up options (preview, not connected)">
-          <button type="button" class="chip chip--btn" data-preview="Google sign-up">Sign up with Google</button>
-          <button type="button" class="chip chip--btn" data-preview="Microsoft sign-up">Sign up with Microsoft</button>
-          <button type="button" class="chip chip--btn" data-preview="Email sign-up">Sign up with email</button>
-        </div>
-        <p class="hero__fine">• No credit card required</p>
-      </div>
-    </div>
-    <ul class="hero__stats" aria-label="At a glance">
-      <li><b>₹10,000</b><span>virtual capital</span></li>
-      <li><b>7</b><span>topics · 220 min</span></li>
-      <li><b>0</b><span>real money at risk</span></li>
-    </ul>
-    <button class="flag" id="flag" type="button" aria-label="You are here — a hidden flag. Tap to claim it." data-cursor="Claim">
-      <svg viewBox="0 0 40 56" aria-hidden="true"><path d="M8 4v50" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M8 6h26l-8 9 8 9H8z" fill="#FF7A1A"/></svg>
-      <span class="mono">You are here</span>
-    </button>
-    <p class="hero__scroll mono" aria-hidden="true"><i></i>Scroll to climb</p>
-  </div>
-</section>
-
-<!-- 02 FORK ─────────────────────────────────────────────── -->
-<section class="fork sec" id="fork" data-theme="paper">
-  <div class="fogwords" aria-hidden="true"><i>FOMO</i><i>hot tips</i><i>jargon</i><i>noise</i><i>hype</i><i>panic</i></div>
-  <div class="wrap">
-    <p class="eyebrow"><span>02</span> Two ways to meet money</p>
-    <h2 class="h2">Same destination.<br><em>Very different</em> weather.</h2>
-
-    <div class="clarity">
-      <label for="clarity" class="mono">Drag the fog away</label>
-      <div class="clarity__ctl">
-        <input type="range" id="clarity" min="0" max="100" value="0" step="1" aria-describedby="clarity-state">
-        <output id="clarity-out" class="clarity__out" for="clarity">0%</output>
-      </div>
-      <p id="clarity-state" class="clarity__state" aria-live="polite"><span class="s-fog">Traditional way · <b>High risk &amp; confusion</b></span><span class="s-clear">TO DIRECT way · <b>Recommended</b></span></p>
-    </div>
-
-    <p class="fork__lead"><span class="s-fog">Unsure where to start, confused by jargon, and forced to risk real money.</span><span class="s-clear">A simple youth roadmap to learn first and practice with zero risk.</span></p>
-
-    <ol class="rows">
-      <li class="row"><span class="row__k mono">Where to start</span><span class="row__v"><span class="v-fog">Lost in scattered advice &amp; noise</span><span class="v-clear"><b>Personalised learning</b>Tailored to your pace &amp; goals</span></span></li>
-      <li class="row"><span class="row__k mono">Hard to learn</span><span class="row__v"><span class="v-fog">Complex jargon &amp; dry theory</span><span class="v-clear"><b>Simple lectures</b>Bite-sized, visual, and jargon-free</span></span></li>
-      <li class="row"><span class="row__k mono">How to invest</span><span class="row__v"><span class="v-fog">Blind trial &amp; error with real savings</span><span class="v-clear"><b>Practical learning</b>Safe ₹10,000 practice sandbox</span></span></li>
-      <li class="row"><span class="row__k mono">Market hype</span><span class="row__v"><span class="v-fog">Chasing unverified tips &amp; FOMO</span><span class="v-clear"><b>Gamified experience</b>Quizzes, streaks, and badges</span></span></li>
-      <li class="row"><span class="row__k mono">High anxiety</span><span class="row__v"><span class="v-fog">Constant fear of losing capital</span><span class="v-clear"><b>Builds confidence</b>Real clarity before investing</span></span></li>
-      <li class="row row--out"><span class="row__k mono">Outcome</span><span class="row__v"><span class="v-fog">Costly mistakes &amp; doubt</span><span class="v-clear"><b>Clarity first.</b>Then, and only then, a real decision.</span></span></li>
-    </ol>
-    <a class="btn" href="#join" data-magnet data-cursor="Start">Start learning free <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-</section>
-
-<!-- 03 ROUTE (pinned, horizontal) ───────────────────────── -->
-<section class="route" id="route" data-theme="navy" aria-labelledby="route-h">
-  <div class="route__sticky">
-    <div class="route__top wrap">
-      <p class="eyebrow"><span>03</span> The route · learning progression</p>
-      <p class="route__meter mono"><span id="route-stage">Base camp</span><i><b id="route-bar"></b></i></p>
-    </div>
-    <div class="route__viewport">
-      <div class="route__track" id="track">
-        <svg class="route__trail" id="trail" aria-hidden="true"><path id="trail-base"/><path id="trail-done"/><g id="hiker"><circle r="16" class="pulse"/><circle r="7"/></g></svg>
-
-        <article class="camp camp--intro">
-          <h2 class="h2 h2--camp" id="route-h">Built for people whose future runs on <em>financial clarity.</em></h2>
-          <p>Understanding moves you forward, but market noise and speculative tips can wipe you out. TO DIRECT handles the foundations before, during, and after practice, so you make smart decisions with confidence.</p>
-          <a class="btn btn--light" href="#join" data-cursor="Start">Start for free</a>
-          <p class="mono camp__hint">Keep scrolling — the route runs sideways →</p>
-        </article>
-
-        <article class="camp" data-stage="Assess">
-          <p class="camp__n mono">Start · 01</p>
-          <h3 class="camp__t">Assess</h3>
-          <p class="camp__d">Assess your current financial comfort level with zero test anxiety.</p>
-          <div class="viz viz--radar">
-            <svg viewBox="-110 -105 220 210" id="radar" role="img" aria-label="Baseline radar of cashflow, compounding and risk comfort">
-              <g class="radar__grid"><polygon points="0,-80 69.3,40 -69.3,40"/><polygon points="0,-53 46.2,26.5 -46.2,26.5"/><polygon points="0,-26 23,13 -23,13"/></g>
-              <polygon id="radar-poly" points="0,-40 34,20 -34,20"/>
-              <text x="0" y="-90" text-anchor="middle">Cashflow</text><text x="76" y="62" text-anchor="middle">Compounding</text><text x="-76" y="62" text-anchor="middle">Risk</text>
-            </svg>
-            <div class="radar__ctl">
-              <label>Cashflow <input type="range" min="1" max="5" value="3" data-axis="0"></label>
-              <label>Compounding <input type="range" min="1" max="5" value="3" data-axis="1"></label>
-              <label>Risk <input type="range" min="1" max="5" value="3" data-axis="2"></label>
-              <p class="mono">Baseline score <b id="radar-score">60</b>/100</p>
-            </div>
-          </div>
-          <ul class="camp__list"><li>5-question diagnostic calibrating baseline score</li><li>Surface existing cognitive heuristics &amp; biases</li><li>Personalised syllabus pacing calibrated</li></ul>
-          <p class="camp__ready mono"><i></i>Baseline Diagnostic Ready</p>
-        </article>
-
-        <article class="camp" data-stage="Learn">
-          <p class="camp__n mono">Step · 02</p>
-          <h3 class="camp__t">Learn</h3>
-          <p class="camp__d">Master money, saving, inflation, and risk through short, scannable explanations.</p>
-          <div class="viz viz--double">
-            <div class="ladder" id="ladder" aria-hidden="true"></div>
-            <label class="ladder__ctl">Rate <b id="ladder-rate">8</b>% → doubles in <b id="ladder-yrs">9</b> yrs <input type="range" id="ladder-in" min="3" max="18" step="1" value="8" aria-label="Annual rate for the Rule of 72 demo"></label>
-          </div>
-          <ul class="camp__list"><li>7 progressive bite-sized visual curriculum topics</li><li>Mental math Rule of 72 doubling formulas</li><li>Real purchasing power vs nominal returns</li></ul>
-          <p class="camp__ready mono"><i></i>Curriculum Catalog Ready</p>
-          <a class="camp__go" href="#curriculum" data-cursor="Go">Explore step →</a>
-        </article>
-
-        <article class="camp" data-stage="Test">
-          <p class="camp__n mono">Step · 03</p>
-          <h3 class="camp__t">Test</h3>
-          <p class="camp__d">Scenario-based questions that test practical reasoning, not trivia memorization.</p>
-          <div class="viz viz--quiz" id="quiz">
-            <p class="quiz__q">An FD pays 7% a year. Inflation runs at 6%. Roughly how fast does your <em>purchasing power</em> grow (before tax)?</p>
-            <div class="quiz__opts" role="group" aria-label="Answer options">
-              <button type="button" data-ans="a">About 7%</button>
-              <button type="button" data-ans="b">About 1%</button>
-              <button type="button" data-ans="c">About 13%</button>
-            </div>
-            <p class="quiz__fb" id="quiz-fb" aria-live="polite"></p>
-          </div>
-          <ul class="camp__list"><li>Instant conceptual explanation on every attempt</li><li>Detection of repeated misconception patterns</li><li>Evidence logged to your Understanding Tracker</li></ul>
-          <p class="camp__ready mono"><i></i>Interactive Session Ready</p>
-          <a class="camp__go" href="#finn" data-cursor="Go">Explore step →</a>
-        </article>
-
-        <article class="camp" data-stage="Practise">
-          <p class="camp__n mono">Summit · 04</p>
-          <h3 class="camp__t">Practise</h3>
-          <p class="camp__d">Deploy virtual capital across reviewed educational index funds, bonds, and cash.</p>
-          <div class="viz viz--donut">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="d d1" cx="60" cy="60" r="44"/><circle class="d d2" cx="60" cy="60" r="44"/><circle class="d d3" cx="60" cy="60" r="44"/></svg>
-            <div><b>₹10,000</b><span class="mono">virtual balance · zero bank links</span></div>
-          </div>
-          <ul class="camp__list"><li>₹10,000 virtual balance with zero bank links</li><li>Automated concentration risk warning alerts</li><li>Required trade rationale reflection habit</li></ul>
-          <p class="camp__ready mono"><i></i>Sandbox Environment Ready</p>
-          <a class="camp__go" href="#sandbox" data-cursor="Go">Explore step →</a>
-        </article>
-      </div>
-    </div>
-    <ol class="route__dots" id="route-dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
-  </div>
-</section>
-
-<!-- 04 LAB: compounding vs inflation ────────────────────── -->
-<section class="lab sec" id="lab" data-theme="sage">
-  <div class="wrap">
-    <p class="eyebrow"><span>04</span> Time machine · Saving &amp; compounding vs inflation</p>
-    <h2 class="h2">Your money grows.<br><em>Does it still buy more?</em></h2>
-    <div class="lab__grid">
-      <div class="lab__chart">
-        <canvas id="lab-canvas" width="900" height="480" role="img" aria-label="Chart of ₹10,000 growing over the chosen years: nominal after tax versus what it can buy in today's rupees"></canvas>
-        <ul class="legend mono"><li><i style="--c:var(--blue)"></i>After-tax value</li><li><i style="--c:var(--orange)"></i>Buying power in today's ₹</li><li><i style="--c:var(--gray)" class="dash"></i>Your ₹10,000</li></ul>
-      </div>
-      <div class="lab__out">
-        <p class="verdict" id="lab-verdict" aria-live="polite"></p>
-        <dl class="stats">
-          <div><dt class="mono">After-tax value</dt><dd id="lab-nom">₹0</dd></div>
-          <div><dt class="mono">Buying power today</dt><dd id="lab-real">₹0</dd></div>
-          <div><dt class="mono">Real growth / yr</dt><dd id="lab-rg">0%</dd></div>
-          <div><dt class="mono">Rule of 72 doubling</dt><dd id="lab-dbl">—</dd></div>
-        </dl>
-      </div>
-      <form class="lab__ctl" onsubmit="return false" aria-label="Scenario controls">
-        <label>Interest rate <output id="o-rate">8%</output><input type="range" id="in-rate" min="3" max="15" step="0.5" value="8"></label>
-        <label>Inflation <output id="o-inf">6%</output><input type="range" id="in-inf" min="2" max="10" step="0.5" value="6"></label>
-        <label>Years <output id="o-yrs">10</output><input type="range" id="in-yrs" min="1" max="30" step="1" value="10"></label>
-        <fieldset class="slab"><legend class="mono">Tax slab on interest</legend>
-          <label><input type="radio" name="tax" value="0">0%</label><label><input type="radio" name="tax" value="5">5%</label><label><input type="radio" name="tax" value="10">10%</label><label><input type="radio" name="tax" value="20">20%</label><label><input type="radio" name="tax" value="30" checked>30%</label>
-        </fieldset>
-        <p class="note">Illustrative arithmetic on ₹10,000, interest taxed yearly at your slab. Not a forecast, not advice.</p>
-      </form>
-    </div>
-  </div>
-</section>
-
-<!-- 05 SANDBOX ──────────────────────────────────────────── -->
-<section class="sbx sec" id="sandbox" data-theme="paper">
-  <div class="wrap">
-    <p class="eyebrow"><span>05</span> Capstone simulation · ₹10,000 portfolio sandbox</p>
-    <h2 class="h2">Safe hands-on simulation with <em>real market mechanics.</em></h2>
-    <p class="lead">Allocate a ₹10,000 virtual balance across index funds, blue-chips, sovereign gold bonds, and fixed deposits with live concentration risk alerts. Drag the handles.</p>
-
-    <div class="alloc">
-      <div class="alloc__bar" id="bar" aria-label="Allocation bar">
-        <div class="seg seg--0"><span></span></div><div class="seg seg--1"><span></span></div><div class="seg seg--2"><span></span></div><div class="seg seg--3"><span></span></div>
-        <button class="hdl" data-i="0" role="slider" aria-label="Boundary between Nifty 50 Index Fund and Blue-chip stocks" aria-valuemin="0" aria-valuemax="10000" data-cursor="Drag"></button>
-        <button class="hdl" data-i="1" role="slider" aria-label="Boundary between Blue-chip stocks and Sovereign Gold Bonds" aria-valuemin="0" aria-valuemax="10000" data-cursor="Drag"></button>
-        <button class="hdl" data-i="2" role="slider" aria-label="Boundary between Sovereign Gold Bonds and Liquid Fixed Deposit" aria-valuemin="0" aria-valuemax="10000" data-cursor="Drag"></button>
-      </div>
-      <ul class="assets" id="assets">
-        <li style="--c:var(--blue)"><i></i><b>Nifty 50 Index Fund</b><span class="amt">₹<em>0</em></span><span class="pct mono">0%</span></li>
-        <li style="--c:var(--cyan)"><i></i><b>Blue-chip stocks</b><span class="amt">₹<em>0</em></span><span class="pct mono">0%</span></li>
-        <li style="--c:var(--olive)"><i></i><b>Sovereign Gold Bonds</b><span class="amt">₹<em>0</em></span><span class="pct mono">0%</span></li>
-        <li style="--c:var(--green)"><i></i><b>Liquid Fixed Deposit</b><span class="amt">₹<em>0</em></span><span class="pct mono">0%</span></li>
-      </ul>
-    </div>
-
-    <div class="sbx__grid">
-      <div class="guard" id="guard" aria-live="polite">
-        <p class="mono guard__k">Risk guardrails</p>
-        <p class="guard__t" id="guard-t">Prudent diversification</p>
-        <p class="guard__d" id="guard-d"></p>
-        <p class="guard__m mono">Equity <b id="g-eq">50</b>% | Defensive <b id="g-df">50</b>%</p>
-      </div>
-      <div class="tick">
-        <p class="mono guard__k">Simulated market ticks <span class="pill">simulated</span></p>
-        <canvas id="tick-canvas" width="640" height="200" role="img" aria-label="Simulated live value of your virtual portfolio"></canvas>
-        <p class="tick__v"><span class="mono">Portfolio value</span> <b id="tick-v">₹10,000</b> <small id="tick-d" class="mono">+0.00%</small></p>
-      </div>
-      <div class="scen">
-        <p class="mono guard__k">Stress test <span class="pill">hypothetical</span></p>
-        <div class="scen__btns">
-          <button type="button" data-sc="sell">Equity sell-off</button>
-          <button type="button" data-sc="infl">Inflation spike</button>
-          <button type="button" data-sc="calm">Calm year</button>
-        </div>
-        <p class="scen__out" id="scen-out" aria-live="polite">Pick a scenario to feel how your mix rides it out.</p>
-        <p class="note">Shocks are made-up numbers to teach how mix changes the ride. Not forecasts.</p>
-      </div>
-      <form class="lock" id="lock" onsubmit="return false">
-        <label for="why" class="mono guard__k">Trade rationale · required habit</label>
-        <textarea id="why" rows="3" placeholder="Why this split? What would make you change it?" maxlength="280"></textarea>
-        <button class="btn" id="lock-btn" disabled>Lock allocation</button>
-        <p class="note" id="lock-note">Write at least a sentence to unlock. Preview only: nothing is saved to a server.</p>
-      </form>
-    </div>
-    <a class="btn btn--ghost" href="#join" data-cursor="Soon">Launch full sandbox →</a>
-  </div>
-</section>
-
-<!-- 06 FINN ─────────────────────────────────────────────── -->
-<section class="finn sec" id="finn" data-theme="navy">
-  <div class="wrap finn__grid">
-    <div class="finn__stage" aria-hidden="true">
-      <div class="finn__halo"></div>
-      <svg class="finn__art" viewBox="0 0 200 220"><use href="#finn"/></svg>
-      <div class="finn__bubble"><p class="mono">Finn · Socratic coach</p><p>Should I put all my savings into an 8% fixed deposit?</p></div>
-    </div>
-    <div class="finn__txt">
-      <p class="eyebrow"><span>06</span> Socratic AI coach</p>
-      <h2 class="h2">Meet <em>Finn.</em><br>The uncle who teaches reasoning, not stock tips.</h2>
-      <p class="lead">Unlike generic AI chat windows that generate speculative claims, Finn is strictly grounded in proven financial foundations. Finn helps you understand compounding, evaluates your risk profile, and debiases retail FOMO.</p>
-      <div class="caps" role="tablist" aria-label="Finn capabilities">
-        <button role="tab" aria-selected="true" aria-controls="cap-0" id="cap-t0">1 · Socratic concept checking</button>
-        <button role="tab" aria-selected="false" aria-controls="cap-1" id="cap-t1" tabindex="-1">2 · Risk profile</button>
-        <button role="tab" aria-selected="false" aria-controls="cap-2" id="cap-t2" tabindex="-1">3 · FOMO debiasing</button>
-      </div>
-      <div class="cap" id="cap-0" role="tabpanel" aria-labelledby="cap-t0"><h3>Guides your thinking rather than giving away quick answers</h3><p>Finn asks probing questions that lead you to uncover how inflation erodes cash and why asset allocation protects your purchasing power over decades.</p></div>
-      <div class="cap" id="cap-1" role="tabpanel" aria-labelledby="cap-t1" hidden><h3>Maps how much risk you can actually stomach</h3><p>Finn turns your baseline diagnostic and sandbox choices into plain-language questions about time horizon, losses and sleep.</p></div>
-      <div class="cap" id="cap-2" role="tabpanel" aria-labelledby="cap-t2" hidden><h3>Slows the hype down</h3><p>When a tip is trending, Finn asks what evidence sits behind it, so you can see FOMO for what it is before it costs you.</p></div>
-      <p class="mono finn__guard">Zero unsolicited stock picks • Pure reasoning • Grounded in the TO DIRECT syllabus</p>
-      <button class="btn btn--light" type="button" id="finn-open-2" data-cursor="Talk">Start learning with Finn →</button>
-    </div>
-  </div>
-</section>
-
-<!-- 07 CURRICULUM ───────────────────────────────────────── -->
-<section class="cur sec" id="curriculum" data-theme="paper">
-  <div class="wrap">
-    <p class="eyebrow"><span>07</span> Syllabus structure</p>
-    <h2 class="h2">The 7 core topics.<br><em>Zero jargon.</em> 100% clarity.</h2>
-    <p class="lead">Sequenced to guide you from absolute beginner to informed investor. Each module includes bite-sized lessons, interactive calculators, and concept check scenarios.</p>
-    <p class="cur__tot mono"><b id="tot-min">220</b> min · <b id="tot-les">30</b> lessons · total climb</p>
-    <ol class="topics" id="topics">
-      <li class="topic" style="--m:25"><button type="button" aria-expanded="false" aria-controls="tp-1" data-cursor="Open"><span class="t__n mono">Topic 01</span><span class="t__t">Money Foundations</span><span class="t__bar"><i></i></span><span class="t__m mono">25 mins · 4 lessons</span></button><div id="tp-1" class="t__body" hidden><p>Cashflow fundamentals, the 50/30/20 rule, and emergency buffers.</p></div></li>
-      <li class="topic" style="--m:30"><button type="button" aria-expanded="false" aria-controls="tp-2" data-cursor="Open"><span class="t__n mono">Topic 02</span><span class="t__t">Saving &amp; Compounding</span><span class="t__bar"><i></i></span><span class="t__m mono">30 mins · 4 lessons</span></button><div id="tp-2" class="t__body" hidden><p>The exponential mathematics of time, APY vs APR, and Rule of 72.</p></div></li>
-      <li class="topic" style="--m:25"><button type="button" aria-expanded="false" aria-controls="tp-3" data-cursor="Open"><span class="t__n mono">Topic 03</span><span class="t__t">Inflation &amp; Purchasing Power</span><span class="t__bar"><i></i></span><span class="t__m mono">25 mins · 4 lessons</span></button><div id="tp-3" class="t__body" hidden><p>Real vs nominal returns, CPI indexing, and the silent wealth erosion.</p></div></li>
-      <li class="topic" style="--m:35"><button type="button" aria-expanded="false" aria-controls="tp-4" data-cursor="Open"><span class="t__n mono">Topic 04</span><span class="t__t">Investment Vehicles</span><span class="t__bar"><i></i></span><span class="t__m mono">35 mins · 5 lessons</span></button><div id="tp-4" class="t__body" hidden><p>Equities, debt instruments, gold, and real assets compared.</p></div></li>
-      <li class="topic" style="--m:30"><button type="button" aria-expanded="false" aria-controls="tp-5" data-cursor="Open"><span class="t__n mono">Topic 05</span><span class="t__t">Risk &amp; Diversification</span><span class="t__bar"><i></i></span><span class="t__m mono">30 mins · 4 lessons</span></button><div id="tp-5" class="t__body" hidden><p>Systematic vs unsystematic risk, correlation, and asset allocation.</p></div></li>
-      <li class="topic" style="--m:35"><button type="button" aria-expanded="false" aria-controls="tp-6" data-cursor="Open"><span class="t__n mono">Topic 06</span><span class="t__t">Mutual Funds &amp; ETFs</span><span class="t__bar"><i></i></span><span class="t__m mono">35 mins · 4 lessons</span></button><div id="tp-6" class="t__body" hidden><p>Expense ratios, passive indexing, SIP discipline, and tracking error.</p></div></li>
-      <li class="topic" style="--m:40"><button type="button" aria-expanded="false" aria-controls="tp-7" data-cursor="Open"><span class="t__n mono">Topic 07</span><span class="t__t">Stock Markets &amp; Decision-Making</span><span class="t__bar"><i></i></span><span class="t__m mono">40 mins · 5 lessons</span></button><div id="tp-7" class="t__body" hidden><p>Market mechanics, valuation basics, emotional discipline, and portfolio rebalancing.</p></div></li>
-    </ol>
-    <a class="btn btn--ghost" href="#join" data-cursor="Go">View full detailed syllabus →</a>
-  </div>
-</section>
-
-<!-- 08 TRAILHEADS ───────────────────────────────────────── -->
-<section class="who sec" id="who" data-theme="sage">
-  <div class="wrap">
-    <p class="eyebrow"><span>08</span> Tailored for every stage</p>
-    <h2 class="h2">Pick your <em>trailhead.</em></h2>
-    <p class="lead">Whether you have ₹500 in pocket money or your first full-time paycheck, TO DIRECT meets you where you are. Built for people who want financial independence, not speculation.</p>
-    <div class="who__tabs" role="tablist" aria-label="Learner type">
-      <button role="tab" id="w-t0" aria-selected="true" aria-controls="w-0">College Students</button>
-      <button role="tab" id="w-t1" aria-selected="false" aria-controls="w-1" tabindex="-1">First-Job Earners</button>
-      <button role="tab" id="w-t2" aria-selected="false" aria-controls="w-2" tabindex="-1">Aspiring Investors</button>
-      <button role="tab" id="w-t3" aria-selected="false" aria-controls="w-3" tabindex="-1">Lifelong Learners</button>
-    </div>
-    <div class="who__panels">
-      <div class="wp" id="w-0" role="tabpanel" aria-labelledby="w-t0"><p class="mono wp__tag">Campus Ready</p><h3>From stipend budgeting to debt-free graduation</h3><ul><li>Master the 50/30/20 allocation with modest monthly allowances</li><li>Understand how credit score works before applying for cards</li><li>Learn the Rule of 72 and starting compounding early</li></ul><a class="btn" href="#join" data-cursor="Start">Get started</a></div>
-      <div class="wp" id="w-1" role="tabpanel" aria-labelledby="w-t1" hidden><p class="mono wp__tag">Young Pros</p><h3>Decode your CTC, salary slips, and emergency funds</h3><ul><li>De-mystify EPF, NPS, tax regimes, and Section 80 deductions</li><li>Build a non-negotiable 6-month liquid emergency buffer</li><li>Automate monthly SIPs without impacting lifestyle flexibility</li></ul><a class="btn" href="#join" data-cursor="Start">Get started</a></div>
-      <div class="wp" id="w-2" role="tabpanel" aria-labelledby="w-t2" hidden><p class="mono wp__tag">Evidence Driven</p><h3>Move past social media hype to structured evidence</h3><ul><li>Practice with ₹10,000 virtual balance before risking savings</li><li>Understand market cycles, volatility, and diversification</li><li>Avoid 10 common retail investor psychological traps</li></ul><a class="btn" href="#join" data-cursor="Start">Get started</a></div>
-      <div class="wp" id="w-3" role="tabpanel" aria-labelledby="w-t3" hidden><p class="mono wp__tag">Self Paced</p><h3>Solidify financial foundations at your own pace</h3><ul><li>Zero pressure, zero aggressive sales pitches or brokers</li><li>Ask Finn conceptual questions with zero fear of judgment</li><li>Track certified evidence of comprehension and earn skill badges</li></ul><a class="btn" href="#join" data-cursor="Start">Get started</a></div>
-    </div>
-  </div>
-</section>
-
-<!-- 09 ETHICS / PEDAGOGY ────────────────────────────────── -->
-<section class="eth sec" id="ethics" data-theme="navy">
-  <div class="wrap">
-    <p class="eyebrow"><span>09</span> Pedagogical architecture</p>
-    <h2 class="h2">A complete learning system.<br><em>Built to reward true understanding.</em></h2>
-    <p class="lead">Everything you need to build financial literacy and develop disciplined, long-term decision making.</p>
-    <ul class="feat">
-      <li><span class="mono">01</span><b>7-Topic Progressive Curriculum</b><a href="#curriculum">Syllabus →</a></li>
-      <li><span class="mono">02</span><b>Misconception Detection Engine</b><a href="#route">See it in Test →</a></li>
-      <li><span class="mono">03</span><b>₹10,000 Realistic Practice Sandbox</b><a href="#sandbox">Sandbox →</a></li>
-      <li><span class="mono">04</span><b>Socratic AI Tutor Finn</b><a href="#finn">Meet Finn →</a></li>
-    </ul>
-    <div class="charter">
-      <p>Zero speculative <em>stock tips.</em></p>
-      <p>Zero aggressive sales pitches <em>or brokers.</em></p>
-      <p>Strictly <em>educational.</em></p>
-    </div>
-  </div>
-</section>
-
-<!-- 10 JOIN ─────────────────────────────────────────────── -->
-<section class="join" id="join" data-theme="navy">
-  <div class="wrap">
-    <p class="eyebrow"><span>10</span> Zero cost, purely educational</p>
-    <h2 class="join__h">Build financial confidence <em>before you invest a single rupee.</em></h2>
-    <form class="join__form" id="join-form" novalidate>
-      <label for="email" class="sr">Email address</label>
-      <input id="email" type="email" placeholder="you@college.edu" autocomplete="email" required>
-      <button class="btn btn--orange" type="submit" data-magnet data-cursor="Start">Get started for free</button>
-      <a class="btn btn--ghost-l" href="#curriculum" data-cursor="Go">Explore 7-topic syllabus</a>
-    </form>
-    <p class="join__status" id="join-status" role="status"></p>
-    <ul class="join__checks mono"><li>No credit card required</li><li>₹10,000 virtual balance included</li><li>Zero speculative stock tips</li></ul>
-  </div>
-  <footer class="foot wrap">
-    <div class="foot__top">
-      <div><p class="foot__brand">TO DIRECT</p><p>TO DIRECT is a premium financial education platform for college students, beginners, and young professionals. Our mission is simple: learn before you invest.</p><p class="mono">Strictly educational</p></div>
-      <nav aria-label="Curriculum"><p class="mono">Curriculum</p><a href="#tp-1">1. Money Foundations</a><a href="#tp-2">2. Saving &amp; Compounding</a><a href="#tp-3">3. Inflation &amp; Purchasing Power</a><a href="#tp-4">4. Investment Vehicles</a><a href="#tp-5">5. Risk &amp; Diversification</a><a href="#tp-6">6. Mutual Funds &amp; ETFs</a><a href="#tp-7">7. Stock Markets &amp; Psychology</a></nav>
-      <nav aria-label="Platform tools"><p class="mono">Platform tools</p><a href="#route">The 6-Stage Journey</a><a href="#sandbox">₹10,000 Sandbox</a><a href="#route">Misconception Engine</a><a href="#finn">Finn AI Companion</a><a href="#route">Baseline Diagnostic</a></nav>
-      <nav aria-label="Trust and legal"><p class="mono">Trust &amp; Legal</p><span>Pedagogical Charter</span><span>Privacy Policy (DPDP Act)</span><span>Terms of Education</span><span>Account Deletion</span><span>Curriculum Portal</span><small>Pages not published in this preview</small></nav>
-    </div>
-    <p class="foot__disc">Disclaimer: TO DIRECT is an educational simulation platform. It does not provide registered investment advice, stock tips, or broker services. Simulated gains in the ₹10,000 sandbox do not guarantee real-world returns.</p>
-    <p class="foot__copy mono">© 2026 TO DIRECT Inc. All rights reserved.</p>
-  </footer>
-</section>
-</main>
-
-<!-- Finn companion + drawer -->
-<button class="finnbtn" id="finn-btn" type="button" aria-haspopup="dialog" aria-controls="finn-drawer" aria-label="Open Finn, your guide" data-cursor="Ask Finn">
+<!-- Finn companion -->
+<button class="finnbtn" id="finn-btn" type="button" aria-haspopup="dialog" aria-controls="finn-drawer" aria-label="Open Finn AI Coach" data-cursor="Ask Finn">
   <svg viewBox="0 0 200 220" aria-hidden="true"><use href="#finn"/></svg>
-  <span class="finnbtn__tip" id="finn-tip" hidden></span>
 </button>
-
+<button type="button" class="finnbtn__tip" id="finn-tip" hidden></button>
 <aside class="drawer" id="finn-drawer" role="dialog" aria-modal="false" aria-label="Chat with Finn" hidden>
   <header class="drawer__h">
     <svg viewBox="0 0 200 220" class="drawer__av" aria-hidden="true"><use href="#finn"/></svg>
-    <div><b>Finn</b><span class="mono">Your Socratic guide</span></div>
+    <div><b>Finn Coach</b><span class="mono">Socratic AI companion · Grounded in syllabus</span></div>
     <button type="button" class="x" id="finn-x" aria-label="Close Finn">×</button>
   </header>
-  <p class="drawer__pre mono">Preview mode · scripted answers on the syllabus. The live AI brain is not connected yet.</p>
-  <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
-  <div class="chips" id="chips"></div>
-  <form class="ask" id="ask" autocomplete="off">
-    <label class="sr" for="ask-in">Ask Finn a question</label>
-    <input id="ask-in" type="text" placeholder="Ask about FDs, inflation, SIPs…" maxlength="160">
-    <button class="btn btn--sm" type="submit">Send</button>
+  <p class="drawer__pre mono">Preview: syllabus-grounded scripted answers. Live AI connects in Phase 2.</p>
+  <div class="msgs" id="drawer-msgs" role="log" aria-live="polite"></div>
+  <div class="chips" id="drawer-chips"></div>
+  <form class="ask" id="drawer-ask" autocomplete="off">
+    <label class="sr" for="drawer-in">Ask Finn a question</label>
+    <input id="drawer-in" type="text" placeholder="Ask Finn about cashflow, compounding, inflation, risk..." maxlength="200">
+    <button class="btn btn--sm" type="submit">Ask Finn</button>
   </form>
 </aside>
 
-<!-- Trail log (quests + badges) -->
 <aside class="drawer drawer--log" id="log" role="dialog" aria-modal="false" aria-label="Your trail log" hidden>
-  <header class="drawer__h">
-    <div><b>Trail log</b><span class="mono" id="log-sub">Level 1 · Base Camp</span></div>
-    <button type="button" class="x" id="log-x" aria-label="Close trail log">×</button>
-  </header>
-  <p class="mono log__k">Quests</p>
-  <ul class="quests" id="quests"></ul>
-  <p class="mono log__k">Badges</p>
-  <ul class="badges" id="badges"></ul>
-  <p class="note">Progress is saved on this device only (preview). <button type="button" class="linkbtn" id="reset">Reset progress</button></p>
+  <header class="drawer__h"><div><b>Trail log</b><span class="mono" id="log-sub"></span></div><button type="button" class="x" id="log-x" aria-label="Close trail log">×</button></header>
+  <div class="log__body" id="log-body"></div>
 </aside>
 
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+  <div class="modal__scrim" data-close></div>
+  <div class="modal__card" id="modal-card"></div>
+</div>
+
+<script src="js/data.js" defer></script>
 <script src="js/core.js" defer></script>
 <script src="js/terrain.js" defer></script>
-<script src="js/sections.js" defer></script>
 <script src="js/finn.js" defer></script>
+<script src="js/public.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/boot.js" defer></script>
 </body>
 </html>

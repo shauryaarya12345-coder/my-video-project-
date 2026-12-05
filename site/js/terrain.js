@@ -1,6 +1,6 @@
 /* TO DIRECT · living contour terrain (Canvas 2D, marching squares over Perlin noise)
-   Signature move: the whole site sits on a topographic map that breathes, follows the
-   cursor like a hill, ripples where you tap, and drifts as you climb (scroll). */
+   Pastel contour map behind every view: breathes, rises under the cursor, ripples on tap.
+   Each section draws its own tone; app screens get one quiet layer. */
 (function () {
   'use strict';
   const TD = window.TD; if (!TD) return;
@@ -48,7 +48,7 @@
   const ripples = [];
   addEventListener('pointerdown', e => {
     if (TD.reduced) return;
-    if (e.target.closest('a,button,input,textarea,label,[role=slider],.drawer,.alloc__bar')) return;
+    if (e.target.closest('a,button,input,textarea,select,label,[role=slider],.drawer,.modal')) return;
     ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
     if (ripples.length > T.rippleMax) ripples.shift();
   }, { passive: true });
@@ -61,17 +61,22 @@
   }
 
   let needs = true, fcount = 0, lastScrollY = -1;
-  const elev = document.createElement('div'); elev.className = 'elev'; elev.setAttribute('aria-hidden', 'true'); document.body.appendChild(elev);
-  const hero = document.getElementById('top');
-  const secs = Array.from(document.querySelectorAll('[data-theme]'));
+  // line colour per section tone (light / dark), alpha
+  const TONES = {
+    light: { sky: [79, 179, 236, .30], cream: [110, 160, 70, .30], lav: [120, 100, 220, .26], pink: [220, 110, 150, .26], white: [91, 124, 240, .16], app: [120, 130, 200, .13] },
+    dark: { sky: [110, 195, 242, .22], cream: [150, 200, 120, .2], lav: [170, 155, 245, .22], pink: [240, 150, 190, .2], white: [125, 151, 247, .16], app: [150, 160, 230, .12] }
+  };
+  let secs = [], mode = 'light';
+  function collect() { secs = Array.from(document.querySelectorAll('#view .sec[data-tone]')); mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; needs = true; }
+  TD.on('route', () => setTimeout(collect, 30)); TD.on('theme', collect);
 
   function draw(now) {
     const t = now * T.speed;
     const scrollOff = TD.S.y * 0.0007;
-    const climb = Math.min(1, TD.S.y / Math.max(1, document.documentElement.scrollHeight - TD.S.vh)); // 0..1 page progress
+    const climb = 0;
 
     // pointer hill follows fine pointer only
-    const P = TD.P, wantHill = P.has && P.type === 'mouse';
+    const P = TD.P, wantHill = P.has && P.type === 'mouse' && !document.body.classList.contains('in-app');
     hill.x += ((wantHill ? P.x : hill.x) - hill.x) * 0.12; hill.y += ((wantHill ? P.y : hill.y) - hill.y) * 0.12;
     hill.a += ((wantHill ? 1 : 0) - hill.a) * 0.05;
 
@@ -96,13 +101,18 @@
     ctx.clearRect(0, 0, W, H);
     const lo = -0.85, step = 1.7 / T.levels;
     // each visible section gets its own line colour, clipped to its bounds
-    for (let si = 0; si < secs.length; si++) {
+    const app = document.body.classList.contains('in-app');
+    const regions = app ? [{ top: 0, bot: H, tone: 'app' }] : [];
+    if (!app) for (let si = 0; si < secs.length; si++) {
       const r = secs[si].getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= H) continue;
-      const th = TD.CONFIG.themes[secs[si].dataset.theme] || TD.CONFIG.themes.paper;
-      const top = Math.max(0, r.top), bot = Math.min(H, r.bottom);
+      if (r.bottom <= 0 || r.top >= H || secs[si].dataset.noTerrain != null) continue;
+      regions.push({ top: Math.max(0, r.top), bot: Math.min(H, r.bottom), tone: secs[si].dataset.tone });
+    }
+    for (let si = 0; si < regions.length; si++) {
+      const th = TONES[mode][regions[si].tone] || TONES[mode].white;
+      const top = regions[si].top, bot = regions[si].bot;
       const j0 = Math.max(0, Math.floor(top / c)), j1 = Math.min(gh - 1, Math.ceil(bot / c));
-      const col = th.line[0] + ',' + th.line[1] + ',' + th.line[2];
+      const col = th[0] + ',' + th[1] + ',' + th[2]; const lineA = th[3];
       ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, bot - top); ctx.clip();
       for (let L = 0; L < T.levels; L++) {
         const lv = lo + L * step;
@@ -129,23 +139,16 @@
             }
           }
         }
-        ctx.strokeStyle = 'rgba(' + col + ',' + (index ? th.lineA * 1.9 : th.lineA) + ')';
+        ctx.strokeStyle = 'rgba(' + col + ',' + (index ? lineA * 1.9 : lineA) + ')';
         ctx.lineWidth = index ? 1.4 : 0.9;
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // elevation readout in the hero (fine pointers)
-    if (TD.fine && P.has) {
-      const hr = hero.getBoundingClientRect();
-      const inHero = P.y > hr.top && P.y < hr.bottom;
-      elev.classList.toggle('on', inHero);
-      if (inHero) { const v = sample(P.x, P.y, t, scrollOff); elev.textContent = 'ELEV ' + Math.round((v + 1.2) * 1450) + ' M'; elev.style.left = P.x + 'px'; elev.style.top = P.y + 'px'; }
-    }
   }
 
-  resize();
+  resize(); collect();
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); }, { passive: true });
 
   if (TD.reduced) {

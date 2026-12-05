@@ -1,342 +1,297 @@
-/* TO DIRECT · core: config, one animation clock, theme, game engine, cursor, nav, loader */
+/* TO DIRECT v2 · core: one clock, state, gamification, router, shared UI. No dependencies. */
 (function () {
   'use strict';
-
-  /* ── TUNABLES (one place) ─────────────────────────────── */
-  const CONFIG = {
-    contactEmail: '',          // client to supply; empty = sign-up shows an honest "not connected" message
-    storageKey: 'todirect.v1',
-    loaderMinMs: 900,
-    themes: {                  // [r,g,b]
-      paper: { bg: [238, 241, 222], ink: [11, 30, 63], muted: [74, 82, 96], accent: [31, 95, 214], line: [107, 122, 46], lineA: 0.30 },
-      sage:  { bg: [220, 229, 195], ink: [11, 30, 63], muted: [62, 70, 82], accent: [92, 106, 36], line: [31, 157, 107], lineA: 0.30 },
-      navy:  { bg: [11, 30, 63], ink: [246, 245, 238], muted: [175, 192, 218], accent: [37, 196, 216], line: [37, 196, 216], lineA: 0.22 }
-    },
-    levels: [
-      { xp: 0, name: 'Base Camp' }, { xp: 50, name: 'Trailhead' }, { xp: 110, name: 'Ridge' },
-      { xp: 180, name: 'Col' }, { xp: 250, name: 'High Camp' }, { xp: 310, name: 'Summit' }
-    ],
-    streakBonus: 15
-  };
-
-  const QUESTS = [
-    { id: 'arrive', t: 'Arrive at base camp', xp: 10, go: '#top', badge: null },
-    { id: 'fog', t: 'Clear the fog', xp: 40, go: '#fork', badge: 'Fog Cutter', tip: 'Drag the fog away and watch the old way of learning money dissolve.' },
-    { id: 'route', t: 'Walk the whole route', xp: 40, go: '#route', badge: 'Trail Walker', tip: 'Walk the route from Assess to Practise. It runs sideways, beta.' },
-    { id: 'quiz', t: 'Answer a scenario', xp: 30, go: '#route', badge: 'Sharp Instinct', tip: 'There is an FD question waiting at the Test camp. Try your instinct.' },
-    { id: 'lab', t: 'Catch inflation in the act', xp: 30, go: '#lab', badge: 'Inflation Slayer', tip: 'Open the time machine. Find the setting where your money grows but buys less.' },
-    { id: 'lock', t: 'Lock a portfolio with a rationale', xp: 60, go: '#sandbox', badge: 'Portfolio Architect', tip: 'Build your ₹10,000 mix in the sandbox, then write down why.' },
-    { id: 'finn', t: 'Ask Finn a question', xp: 30, go: null, badge: "Finn's Friend", tip: 'Ask me anything about FDs, inflation, SIPs. I don\'t bite.' },
-    { id: 'topic', t: 'Open a syllabus topic', xp: 20, go: '#curriculum', badge: 'Syllabus Scout', tip: 'Peek at the 7 topics. Start with Money Foundations.' },
-    { id: 'who', t: 'Pick your trailhead', xp: 10, go: '#who', badge: 'Trailblazer', tip: 'Tell me who you are: student, first job, or aspiring investor?' },
-    { id: 'flag', t: 'Find the hidden flag', xp: 40, go: '#top', badge: 'Flag Finder', tip: 'Someone left an orange flag at base camp. Spotted it?' }
-  ];
-
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const reduced = mqReduce.matches;
+  const D = window.TDD;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const inr = (n, dp) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp == null ? 0 : dp });
+  const mq = q => matchMedia(q).matches;
+  const reduced = mq('(prefers-reduced-motion: reduce)');
+  const fine = mq('(hover: hover) and (pointer: fine)');
   const cores = navigator.hardwareConcurrency || 4;
-  const mem = navigator.deviceMemory || 4;
-  // tier 0: reduced motion · tier 1: phones / low-power · tier 2: full
-  const tier = reduced ? 0 : (innerWidth < 760 || cores <= 4 || mem <= 4) ? 1 : 2;
-  if (reduced) document.documentElement.classList.add('reduced');
+  const tier = reduced ? 0 : (cores >= 6 && fine ? 2 : 1);
 
-  /* ── one animation clock ──────────────────────────────── */
-  const subs = new Set();
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(64, now - last); last = now;
-    subs.forEach(fn => { try { fn(now, dt); } catch (e) { subs.delete(fn); console.warn('[td] frame task removed', e); } });
-    requestAnimationFrame(frame);
-  }
+  const TD = window.TD = { $, $$, esc, clamp, inr, reduced, fine, tier, D, subs: new Set(), P: { x: -999, y: -999, has: false, type: '' }, S: { y: 0, vh: innerHeight } };
+
+  /* ---------- single rAF clock ---------- */
+  function frame(now) { TD.subs.forEach(fn => { try { fn(now); } catch (e) { TD.subs.delete(fn); console.warn('[TD] task removed', e); } }); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
+  addEventListener('scroll', () => { TD.S.y = scrollY; }, { passive: true });
+  addEventListener('resize', () => { TD.S.vh = innerHeight; }, { passive: true });
+  addEventListener('pointermove', e => { TD.P.x = e.clientX; TD.P.y = e.clientY; TD.P.has = true; TD.P.type = e.pointerType; }, { passive: true });
 
-  /* ── scroll state (single passive listener) ───────────── */
-  const S = { y: scrollY, vh: innerHeight, vw: innerWidth, dir: 0 };
-  addEventListener('scroll', () => { const y = scrollY; S.dir = y > S.y ? 1 : -1; S.y = y; }, { passive: true });
-  addEventListener('resize', () => { S.vh = innerHeight; S.vw = innerWidth; }, { passive: true });
-
-  /* ── theme lerp per section ───────────────────────────── */
-  const root = document.documentElement;
-  const cur = JSON.parse(JSON.stringify(CONFIG.themes.paper));
-  let target = CONFIG.themes.paper;
-  const sections = $$('[data-theme]');
-  const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
-  let themeDirty = true;
-  function pickTheme() {
-    const mid = 60; // theme of whatever sits under the sticky nav
-    for (const s of sections) {
-      const r = s.getBoundingClientRect();
-      if (r.top <= mid && r.bottom > mid) { const t = CONFIG.themes[s.dataset.theme]; if (t && t !== target) { target = t; themeDirty = true; } return; }
-    }
+  /* ---------- state (localStorage, demo learner "Govardhan" from the draft) ---------- */
+  const KEY = 'todirect.state.v3';
+  const today = () => new Date().toISOString().slice(0, 10);
+  function seed() {
+    return {
+      v: 3, signedIn: false, onboarded: false, baselineDone: false, baselineScore: null,
+      user: { name: 'Govardhan', email: 'govardhan@example.com', track: 'student', goal: 'Learn foundational investing & avoid costly rookie mistakes' },
+      settings: { theme: 'system', rigor: 'standard', rationale: true, audio: true, srs: true, news: true },
+      done: ['mf-1', 'mf-2', 'sc-1'], quiz: {}, streakRun: 0,
+      mis: [{ t: 'Arithmetic Calculation Error', when: 'Yesterday', topic: 'Saving & Compounding' }],
+      pf: { cash: 4500, h: { nifty50: { u: 15, avg: 245.5 }, liquid_fd: { u: 18, avg: 100 } },
+        trades: [
+          { id: 'nifty50', side: 'BUY', u: 15, px: 245.5, why: 'Core large cap diversification as recommended in Module 5.', when: 'Demo history' },
+          { id: 'liquid_fd', side: 'BUY', u: 18, px: 100, why: 'Emergency liquidity cushion before adding higher volatility instruments.', when: 'Demo history' }] },
+      xp: 0, quests: {}, badges: [], streak: 4, last: today(), seen: {}, chats: 0, apex: null,
+      admin: { hidden: {} }, video: 400
+    };
   }
-  function themeTick(_, dt) {
-    pickTheme();
-    if (!themeDirty) return;
-    const k = reduced ? 1 : 1 - Math.pow(0.0025, dt / 1000 * 1.6);
-    let moving = false;
-    ['bg', 'ink', 'muted', 'accent', 'line'].forEach(key => {
-      for (let i = 0; i < 3; i++) {
-        const d = target[key][i] - cur[key][i];
-        if (Math.abs(d) > 0.4) { cur[key][i] += d * k; moving = true; } else cur[key][i] = target[key][i];
-      }
-    });
-    cur.lineA += (target.lineA - cur.lineA) * k;
-    root.style.setProperty('--bg', rgb(cur.bg));
-    root.style.setProperty('--ink', rgb(cur.ink));
-    root.style.setProperty('--muted', rgb(cur.muted));
-    root.style.setProperty('--accent', rgb(cur.accent));
-    if (!moving) themeDirty = false;
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 3) return Object.assign(seed(), s); } catch (e) { /* private mode or corrupt */ }
+    return seed();
   }
-  subs.add(themeTick);
+  TD.state = load();
+  TD.save = () => { try { localStorage.setItem(KEY, JSON.stringify(TD.state)); } catch (e) { /* quota / private */ } };
+  TD.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } TD.state = seed(); TD.save(); };
+  // daily streak
+  (function () { const s = TD.state, t = today(); if (s.last !== t) { const diff = (new Date(t) - new Date(s.last)) / 864e5; s.streak = diff <= 1 ? s.streak + 1 : 1; s.last = t; TD.save(); } })();
 
-  /* ── storage (never throws) ───────────────────────────── */
-  const mem0 = {};
-  const store = {
-    get() { try { return JSON.parse(localStorage.getItem(CONFIG.storageKey)) || null; } catch (e) { return mem0.v || null; } },
-    set(v) { try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(v)); } catch (e) { mem0.v = v; } }
+  /* ---------- theme ---------- */
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  TD.applyTheme = () => { const t = TD.state.settings.theme; document.documentElement.setAttribute('data-theme', t === 'system' ? (dark.matches ? 'dark' : 'light') : t); TD.emit('theme'); };
+  dark.addEventListener && dark.addEventListener('change', () => TD.state.settings.theme === 'system' && TD.applyTheme());
+
+  /* ---------- tiny event bus ---------- */
+  const bus = {};
+  TD.on = (ev, fn) => { (bus[ev] = bus[ev] || new Set()).add(fn); return () => bus[ev].delete(fn); };
+  TD.emit = (ev, d) => (bus[ev] || []).forEach(fn => { try { fn(d); } catch (e) { console.warn(e); } });
+
+  /* ---------- learning metrics ---------- */
+  TD.allLessons = D.TOPICS.flatMap(t => t.lessons);
+  TD.lesson = id => TD.allLessons.find(l => l.id === id);
+  TD.topic = id => D.TOPICS.find(t => t.id === id);
+  TD.topicDone = t => t.lessons.filter(l => TD.state.done.includes(l.id)).length;
+  TD.coursePct = () => Math.round(TD.state.done.length / TD.allLessons.length * 100);
+  TD.mastery = () => { const s = TD.state; const passes = Object.values(s.quiz).filter(q => q.best >= 1).length; return clamp(42 + (s.done.length - 3) * 4 + passes * 3, 0, 100); };
+  TD.nextLesson = () => TD.allLessons.find(l => !TD.state.done.includes(l.id)) || TD.allLessons[0];
+
+  /* ---------- live sandbox prices (simulated random walk) ---------- */
+  TD.px = {}; D.INSTRUMENTS.forEach(i => { TD.px[i.id] = { p: i.price, open: i.price / (1 + i.change / 100), hist: [] }; });
+  (function warm() { D.INSTRUMENTS.forEach(i => { const x = TD.px[i.id]; let p = x.open; for (let k = 0; k < 40; k++) { p *= 1 + (Math.random() - .5) * i.vol * 2; x.hist.push(p); } x.hist.push(i.price); }); })();
+  let lastTick = 0;
+  TD.subs.add(now => {
+    if (now - lastTick < 2600 || document.hidden) return; lastTick = now;
+    D.INSTRUMENTS.forEach(i => { const x = TD.px[i.id]; x.prev = x.p; x.p = Math.max(1, x.p * (1 + (Math.random() - .49) * i.vol * 2)); x.hist.push(x.p); if (x.hist.length > 60) x.hist.shift(); });
+    TD.emit('tick');
+  });
+  TD.chg = id => { const x = TD.px[id]; return (x.p / x.open - 1) * 100; };
+  TD.pf = () => {
+    const s = TD.state.pf; let inv = 0, cost = 0; const pos = [];
+    Object.entries(s.h).forEach(([id, h]) => { if (!h.u) return; const v = h.u * TD.px[id].p; inv += v; cost += h.u * h.avg; pos.push({ id, u: h.u, avg: h.avg, v, ins: D.INSTRUMENTS.find(i => i.id === id) }); });
+    const total = inv + s.cash; pos.forEach(p => { p.w = total ? p.v / total : 0; });
+    return { cash: s.cash, inv, total, pnl: inv - cost, pos };
   };
 
-  /* ── game engine ──────────────────────────────────────── */
-  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  const yesterday = () => { const d = new Date(Date.now() - 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  let G = store.get() || { xp: 0, done: {}, streak: 0, lastDay: null };
-  if (typeof G.xp !== 'number' || typeof G.done !== 'object') G = { xp: 0, done: {}, streak: 0, lastDay: null };
+  /* ---------- gamification ---------- */
+  const LEVELS = [['Base Camp', 0], ['Foothills', 120], ['Ridge Line', 300], ['High Pass', 550], ['Summit', 900]];
+  TD.LEVELS = LEVELS;
+  TD.level = xp => { xp = xp == null ? TD.state.xp : xp; let i = 0; while (i < LEVELS.length - 1 && xp >= LEVELS[i + 1][1]) i++; const cur = LEVELS[i][1], nxt = LEVELS[i + 1] ? LEVELS[i + 1][1] : cur; return { i, n: i + 1, name: LEVELS[i][0], pct: nxt > cur ? (xp - cur) / (nxt - cur) : 1, toNext: nxt - xp, next: LEVELS[i + 1] && LEVELS[i + 1][0] }; };
+  TD.QUESTS = [
+    ['tour', 'Walk the 6-stage journey', 15], ['baseline', 'Finish the baseline diagnostic', 50], ['lesson', 'Complete a lesson', 40],
+    ['quiz', 'Pass a concept check', 60], ['trade', 'Place a virtual trade with a rationale', 30], ['finn', 'Ask Finn a question', 15],
+    ['calc', 'Run a playground calculator', 20], ['apex', 'Submit the Apex company report', 60], ['adaptive', 'Clear a live adaptive probe', 40]
+  ];
+  TD.award = (xp, title, sub) => {
+    const s = TD.state, before = TD.level();
+    s.xp += xp; TD.save(); TD.hud(true);
+    toast(title || ('+' + xp + ' XP'), sub || ('+' + xp + ' XP'), '+' + xp);
+    const after = TD.level();
+    if (after.n > before.n) levelUp(after);
+  };
+  TD.quest = (id, extra) => {
+    const q = TD.QUESTS.find(x => x[0] === id); if (!q || TD.state.quests[id]) return false;
+    TD.state.quests[id] = Date.now(); TD.award(q[2], 'Quest cleared · ' + q[1], (extra ? extra + ' · ' : '') + '+' + q[2] + ' XP'); TD.chime('quest'); return true;
+  };
+  TD.badge = id => {
+    const b = D.BADGES.find(x => x.id === id); if (!b || TD.state.badges.includes(id)) return;
+    TD.state.badges.push(id); TD.save(); setTimeout(() => { toast('Badge unlocked · ' + b.title, b.description, '★'); TD.chime('badge'); TD.confetti(); }, 700);
+  };
+  TD.hud = bump => {
+    const s = TD.state, L = TD.level();
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    set('hud-lv', L.n); set('hud-name', L.name); set('hud-xp', s.xp); set('hud-streak', s.streak);
+    const bar = document.getElementById('hud-bar'); if (bar) bar.style.width = Math.round(L.pct * 100) + '%';
+    document.body.classList.toggle('has-xp', s.xp > 0 || s.signedIn);
+    const hud = document.getElementById('hud'); if (hud) { if (bump && !reduced) { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); } }
+  };
 
-  function levelOf(xp) { let i = 0; CONFIG.levels.forEach((l, j) => { if (xp >= l.xp) i = j; }); return i; }
-  function hud(bump) {
-    const li = levelOf(G.xp), L = CONFIG.levels, next = L[li + 1];
-    $('#hud-lv').textContent = li + 1;
-    $('#hud-name').textContent = L[li].name;
-    $('#hud-xp').textContent = G.xp;
-    $('#hud-streak').textContent = G.streak || 1;
-    const pct = next ? (G.xp - L[li].xp) / (next.xp - L[li].xp) * 100 : 100;
-    $('#hud-bar').style.width = Math.max(4, pct) + '%';
-    $('#log-sub').textContent = `Level ${li + 1} · ${L[li].name} · ${G.xp} XP`;
-    if (bump) { const h = $('#hud'); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
-    renderLog();
-  }
-
-  // toasts are queued so bursts never stack into a tower
+  /* toasts (queued so they never pile up) */
   const tq = []; let tBusy = false;
-  function toast(big, text, sub) { if (tq.length < 6) tq.push([big, text, sub]); if (!tBusy) nextToast(); }
+  function toast(title, sub, ic) { tq.push([title, sub, ic]); if (!tBusy) nextToast(); }
   function nextToast() {
-    const it = tq.shift(); if (!it) { tBusy = false; return; }
-    tBusy = true;
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.innerHTML = '<b></b><span></span>';
-    el.firstChild.textContent = it[0]; el.lastChild.textContent = it[1];
-    if (it[2]) { const sm = document.createElement('small'); sm.textContent = it[2]; el.lastChild.appendChild(sm); }
-    const box = $('#toasts'); while (box.children.length >= 2) box.firstChild.remove();
+    const it = tq.shift(); if (!it) { tBusy = false; return; } tBusy = true;
+    const box = document.getElementById('toasts'); const el = document.createElement('div'); el.className = 'toast';
+    el.innerHTML = '<span class="ic">' + esc(it[2] || '✓') + '</span><span>' + esc(it[0]) + (it[1] ? '<small>' + esc(it[1]) + '</small>' : '') + '</span>';
     box.appendChild(el);
-    setTimeout(() => el.remove(), 3300);
-    setTimeout(nextToast, 1100);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); nextToast(); }, 380); }, tq.length ? 1700 : 2800);
+  }
+  TD.toast = toast;
+  function levelUp(L) {
+    const o = document.getElementById('levelup'); $('#levelup-name').textContent = L.name; $('#levelup-sub').textContent = 'Level ' + L.n + ' reached. The view gets better from here.';
+    o.hidden = false; TD.chime('level'); TD.confetti(); setTimeout(() => { o.hidden = true; }, 2300);
+    o.onclick = () => { o.hidden = true; };
   }
 
-  function addXP(n, why, sub) {
-    const before = levelOf(G.xp);
-    G.xp += n; store.set(G); hud(true);
-    toast('+' + n + ' XP', why, sub);
-    const after = levelOf(G.xp);
-    if (after > before) levelUp(after);
-  }
-
-  function complete(id) {
-    const q = QUESTS.find(q => q.id === id);
-    if (!q || G.done[id]) return false;
-    G.done[id] = Date.now();
-    addXP(q.xp, 'Quest · ' + q.t, q.badge ? 'Badge unlocked · ' + q.badge : '');
-    document.dispatchEvent(new CustomEvent('td:progress', { detail: { id } }));
-    return true;
-  }
-
-  function levelUp(i) {
-    const L = CONFIG.levels[i];
-    const box = $('#levelup');
-    $('#levelup-name').textContent = L.name;
-    $('#levelup-sub').textContent = i === CONFIG.levels.length - 1 ? 'You reached the summit. Now the real learning begins.' : `Level ${i + 1} reached. Keep climbing.`;
-    box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
-    clearTimeout(levelUp.t); levelUp.t = setTimeout(() => { box.hidden = true; }, 2000);
-    confetti();
-  }
-
-  // streak
-  (function streak() {
-    const t = today();
-    if (G.lastDay === t) return;
-    if (G.lastDay === yesterday()) { G.streak = (G.streak || 1) + 1; G.lastDay = t; store.set(G); setTimeout(() => addXP(CONFIG.streakBonus, `Day ${G.streak} streak`), 2400); }
-    else { G.streak = 1; G.lastDay = t; store.set(G); }
-  })();
-
-  /* trail log */
-  const BADGE_GLYPHS = {
-    'Fog Cutter': 'M14 30h36M18 38h28M22 22h20', 'Trail Walker': 'M14 42q10-16 18-8t18-12', 'Sharp Instinct': 'M32 14l6 14h-12zM32 32v16',
-    'Inflation Slayer': 'M16 44l10-12 8 6 14-18', 'Portfolio Architect': 'M18 44V30h8v14M28 44V22h8v22M38 44V34h8v10', "Finn's Friend": 'M18 22h28v16H30l-8 6v-6h-4z',
-    'Syllabus Scout': 'M20 18h18l6 6v22H20zM26 30h12M26 36h12', 'Trailblazer': 'M32 14v36M32 16h14l-4 6 4 6H32', 'Flag Finder': 'M22 14v36M22 16h20l-6 7 6 7H22'
-  };
-  function badgeSVG(name) {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l24 14v28L32 60 8 46V18z" fill="#0B1E3F"/><path d="M32 9l20 11.5v23L32 55 12 43.5v-23z" fill="none" stroke="#25C4D8" stroke-width="1.5"/><path d="${BADGE_GLYPHS[name] || ''}" fill="none" stroke="#FF7A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  }
-  function renderLog() {
-    const ql = $('#quests'), bl = $('#badges');
-    if (!ql) return;
-    ql.innerHTML = QUESTS.map(q => `<li class="${G.done[q.id] ? 'done' : ''}"><i></i><span>${q.t}</span><small>+${q.xp} XP</small></li>`).join('');
-    bl.innerHTML = QUESTS.filter(q => q.badge).map(q => `<li class="${G.done[q.id] ? 'got' : ''}">${badgeSVG(q.badge)}${q.badge}</li>`).join('');
-  }
-
-  /* drawers (shared open/close with focus return) */
-  const openers = new Map();
-  function openDrawer(el, opener) {
-    $$('.drawer').forEach(d => { if (d !== el) d.hidden = true; });
-    el.hidden = false; openers.set(el, opener || document.activeElement);
-    const f = el.querySelector('input,button:not(.x)') || el.querySelector('.x'); if (f && fine) f.focus({ preventScroll: true });
-    if (opener) opener.setAttribute('aria-expanded', 'true');
-  }
-  function closeDrawer(el) {
-    if (el.hidden) return;
-    el.hidden = true; const o = openers.get(el); if (o) { o.setAttribute('aria-expanded', 'false'); o.focus({ preventScroll: true }); }
-  }
-  addEventListener('keydown', e => { if (e.key === 'Escape') { $$('.drawer').forEach(closeDrawer); closeMenu(); } });
-
-  /* ── confetti (level-ups only) ────────────────────────── */
-  const cvs = $('#confetti'), cx = cvs.getContext('2d');
-  let parts = [];
-  function confetti() {
+  /* confetti (pastel), rendered on the shared clock */
+  const cf = document.getElementById('confetti'), cctx = cf.getContext('2d'); let parts = [];
+  const COLS = ['#8FD0F5', '#B3A6EE', '#F2A7BF', '#C3DDA2', '#5B7CF0', '#FFFFFF'];
+  TD.confetti = (x, y) => {
     if (reduced) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = ['#FF7A1A', '#25C4D8', '#1F9D6B', '#1F5FD6', '#F6F5EE', '#6B7A2E'];
-    const n = tier === 2 ? 160 : 80;
-    for (let i = 0; i < n; i++) parts.push({ x: innerWidth / 2, y: innerHeight * 0.55, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4, r: Math.random() * 6 + 3, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[i % cols.length], life: 0 });
-    if (!subs.has(confettiTick)) subs.add(confettiTick);
+    const dpr = Math.min(2, devicePixelRatio || 1); cf.width = innerWidth * dpr; cf.height = innerHeight * dpr; cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x = x == null ? innerWidth / 2 : x; y = y == null ? innerHeight * .35 : y;
+    for (let i = 0; i < (tier === 2 ? 140 : 80); i++) { const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, r: 4 + Math.random() * 6, c: COLS[i % COLS.length], rot: Math.random() * 6, vr: (Math.random() - .5) * .4, life: 1 }); }
+  };
+  TD.subs.add(() => {
+    if (!parts.length) return;
+    cctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    parts.forEach(p => { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= .006; cctx.save(); cctx.globalAlpha = Math.max(0, p.life); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.c; cctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cctx.restore(); });
+    if (!parts.length) cctx.clearRect(0, 0, innerWidth, innerHeight);
+  });
+
+  /* chimes (WebAudio; Settings → interactive audio feedback) */
+  let actx = null;
+  TD.chime = kind => {
+    if (!TD.state.settings.audio) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const notes = { good: [660, 880], bad: [330, 262], quest: [523, 659, 784], badge: [784, 988, 1175], level: [523, 659, 784, 1047], tap: [880] }[kind] || [660];
+      notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * .09; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .34); });
+    } catch (e) { /* audio unavailable */ }
+  };
+
+  /* ---------- modal ---------- */
+  let lastFocus = null;
+  TD.modal = (html, mount) => {
+    const m = $('#modal'), c = $('#modal-card'); lastFocus = document.activeElement;
+    c.innerHTML = '<button type="button" class="x" data-close aria-label="Close" style="position:absolute;right:14px;top:14px;background:var(--line)">×</button>' + html;
+    m.hidden = false; document.body.style.overflow = 'hidden';
+    const f = c.querySelector('input,select,textarea,button:not(.x)'); setTimeout(() => (f || c.querySelector('.x')).focus(), 50);
+    mount && mount(c);
+  };
+  TD.closeModal = () => { const m = $('#modal'); if (m.hidden) return; m.hidden = true; document.body.style.overflow = ''; lastFocus && lastFocus.focus && lastFocus.focus(); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-close]')) TD.closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { TD.closeModal(); TD.emit('escape'); }
+    if (e.key === 'Tab' && !$('#modal').hidden) { const f = $$('#modal-card button,#modal-card input,#modal-card select,#modal-card textarea,#modal-card a[href]').filter(x => !x.disabled); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+  });
+
+  /* ---------- router (hash views with an animated wipe) ---------- */
+  TD.routes = {};
+  TD.route = (name, def) => { TD.routes[name] = def; };
+  const PARAM = ['topic', 'lesson', 'quiz'];
+  function parse() {
+    let h = decodeURIComponent(location.hash.slice(1)) || 'home';
+    for (const p of PARAM) if (h.indexOf(p + '-') === 0 && TD.routes[p]) return { name: p, param: h.slice(p.length + 1) };
+    if (!TD.routes[h]) return { name: 'home', param: null, anchor: h };
+    return { name: h, param: null };
   }
-  function confettiTick(_, dt) {
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    const k = dt / 16;
-    parts = parts.filter(p => (p.life += dt) < 2400 && p.y < innerHeight + 40);
-    parts.forEach(p => {
-      p.vy += .42 * k; p.vx *= .99; p.x += p.vx * k; p.y += p.vy * k; p.a += p.va * k;
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.globalAlpha = Math.max(0, 1 - p.life / 2400);
-      cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore();
-    });
-    if (!parts.length) { subs.delete(confettiTick); cx.clearRect(0, 0, innerWidth, innerHeight); }
+  TD.cleanups = [];
+  let first = true, busy = false, pendingAnchor = null;
+  function render() {
+    const r = parse(), def = TD.routes[r.name];
+    TD.cleanups.forEach(fn => { try { fn(); } catch (e) { } }); TD.cleanups = [];
+    const view = $('#view');
+    try { view.innerHTML = def.render(r.param) || ''; }
+    catch (e) { console.error(e); view.innerHTML = '<section class="sec" data-tone="pink"><div class="wrap"><h1 class="h-m">That screen tripped.</h1><p class="lede mt">Something went wrong while drawing this view. <a class="link" href="#home">Back to home</a></p></div></section>'; }
+    document.body.classList.toggle('in-app', !!def.app);
+    document.body.dataset.route = r.name;
+    document.title = (def.title ? (typeof def.title === 'function' ? def.title(r.param) : def.title) + ' · ' : '') + 'TO DIRECT — Learn Before You Invest';
+    $$('[data-nav]').forEach(a => { if (a.dataset.nav === r.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('.side a').forEach(a => { const n = a.getAttribute('href').slice(1); if (n === r.name || (def.side && def.side === n)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    try { def.mount && def.mount(view, r.param); } catch (e) { console.error(e); }
+    TD.enhance(view);
+    if (!reduced) { view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter'); }
+    const anchor = r.anchor || pendingAnchor; pendingAnchor = null;
+    const target = anchor && document.getElementById(anchor);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }), first ? 400 : 60); else window.scrollTo(0, 0);
+    if (!first) view.focus({ preventScroll: true });
+    TD.state.seen[r.name] = 1; TD.save();
+    TD.emit('route', r);
+    first = false;
+  }
+  TD.go = h => { if (location.hash === h) render(); else location.hash = h; };
+  TD.goAnchor = (h, a) => { pendingAnchor = a; TD.go(h); };
+  function onHash() {
+    if (first || reduced) return render();
+    if (busy) return; busy = true;
+    const w = $('#wipe'); w.className = 'in';
+    setTimeout(() => { render(); w.className = 'out'; setTimeout(() => { w.className = ''; busy = false; const r = parse(); if (document.body.dataset.route !== r.name) render(); }, 620); }, 420);
+  }
+  TD.start = () => { addEventListener('hashchange', onHash); render(); };
+  document.addEventListener('click', e => { const a = e.target.closest('[data-scroll-to]'); if (!a) return; e.preventDefault(); TD.goAnchor(a.getAttribute('href'), a.dataset.scrollTo); });
+
+  /* ---------- per-view enhancements: reveal, counters, tilt, magnetic ---------- */
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return; const el = en.target; io.unobserve(el); el.classList.add('in');
+    if (el.hasAttribute('data-count')) countUp(el);
+    $$('[data-count]', el).forEach(countUp);
+    $$('.bar i[data-w]', el).concat(el.matches('.bar i[data-w]') ? [el] : []).forEach(b => { b.style.setProperty('--w', b.dataset.w); });
+  }), { rootMargin: '0px 0px -8% 0px', threshold: .08 }) : null;
+  function countUp(el) {
+    if (el.dataset.counted) return; el.dataset.counted = 1;
+    const to = parseFloat(el.dataset.count), dp = +(el.dataset.dp || 0), pre = el.dataset.pre || '', suf = el.dataset.suf || '', inrFmt = el.hasAttribute('data-inr');
+    const fmt = v => pre + (inrFmt ? Number(v).toLocaleString('en-IN', { maximumFractionDigits: dp, minimumFractionDigits: dp }) : v.toFixed(dp)) + suf;
+    if (reduced) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 1300;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  TD.enhance = root => {
+    $$('[data-r]', root).forEach((el, i) => { if (io) { el.style.transitionDelay = (el.dataset.d || 0) + 'ms'; io.observe(el); } else el.classList.add('in'); });
+    $$('[data-count]', root).forEach(el => { if (!el.closest('[data-r]')) { if (io) io.observe(el); else countUp(el); } });
+    $$('.bar i[data-w]', root).forEach(b => { if (!b.closest('[data-r]')) { if (io) io.observe(b); else b.style.setProperty('--w', b.dataset.w); } });
+    if (fine && !reduced) $$('[data-tilt]', root).forEach(tilt);
+  };
+  function tilt(el) {
+    let raf = 0;
+    el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { el.style.transform = 'perspective(900px) rotateY(' + (x * 7) + 'deg) rotateX(' + (-y * 7) + 'deg) translateY(-4px)'; }); });
+    el.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); el.style.transform = ''; });
   }
 
-  /* ── cursor (fine pointers) ───────────────────────────── */
-  const P = { x: innerWidth / 2, y: innerHeight / 2, has: false, type: 'mouse' };
-  addEventListener('pointermove', e => { P.x = e.clientX; P.y = e.clientY; P.has = true; P.type = e.pointerType; }, { passive: true });
-  if (fine) {
-    const c = $('#cur'), dot = $('.cur__dot', c), ring = $('.cur__ring', c), label = $('.cur__label', c);
-    let rx = P.x, ry = P.y;
-    document.addEventListener('pointerover', e => {
-      const t = e.target.closest('[data-cursor]');
-      if (t) { label.textContent = t.dataset.cursor; c.classList.add('has-label'); } else c.classList.remove('has-label');
-    });
-    addEventListener('pointerdown', () => c.classList.add('down'));
-    addEventListener('pointerup', () => c.classList.remove('down'));
-    document.addEventListener('pointerleave', () => { c.style.opacity = 0; });
-    document.addEventListener('pointerenter', () => { c.style.opacity = 1; });
-    subs.add((_, dt) => {
-      const k = reduced ? 1 : 1 - Math.pow(0.001, dt / 1000 * 2.2);
-      rx += (P.x - rx) * k; ry += (P.y - ry) * k;
-      dot.style.transform = `translate3d(${P.x}px,${P.y}px,0)`;
-      ring.style.transform = `translate3d(${rx}px,${ry}px,0)`;
-    });
-    // magnetic buttons
-    $$('[data-magnet]').forEach(b => {
-      b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .3}px)`; });
-      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-    });
+  /* ---------- custom cursor (fine pointers only) ---------- */
+  if (fine && !reduced) {
+    document.documentElement.classList.add('has-cursor');
+    const cur = $('#cur'), dot = $('.cur__dot'), ring = $('.cur__ring'), lab = $('.cur__label'); let rx = 0, ry = 0;
+    TD.subs.add(() => { if (!TD.P.has) return; cur.style.opacity = 1; dot.style.transform = 'translate(' + TD.P.x + 'px,' + TD.P.y + 'px)'; rx += (TD.P.x - rx) * .2; ry += (TD.P.y - ry) * .2; ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px)'; });
+    document.addEventListener('pointerover', e => { const t = e.target.closest('[data-cursor]'); cur.classList.toggle('big', !!t); lab.textContent = t ? t.dataset.cursor : ''; });
   }
 
-  /* ── nav ──────────────────────────────────────────────── */
-  const nav = $('#nav'), burger = $('#burger'), mnav = $('#mnav');
+  /* ---------- nav behaviour ---------- */
   let lastY = 0;
-  subs.add(() => {
-    if (S.y === lastY) return;
-    nav.classList.toggle('solid', S.y > 40);
-    nav.classList.toggle('hide', S.y > 400 && S.y > lastY && mnav.hidden);
-    lastY = S.y;
-  });
-  function closeMenu() { if (!mnav.hidden) { mnav.hidden = true; burger.setAttribute('aria-expanded', 'false'); } }
-  burger.addEventListener('click', () => { const open = mnav.hidden; mnav.hidden = !open; burger.setAttribute('aria-expanded', String(open)); });
-  mnav.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
-
-  // smooth anchors (native scroll; no scroll hijacking)
-  document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#"]');
-    if (!a) return;
-    const id = a.getAttribute('href'); if (id.length < 2) return;
-    const t = document.querySelector(id); if (!t) return;
-    e.preventDefault();
-    const body = t.closest('.t__body');
-    if (body) { const btn = body.previousElementSibling; if (btn && btn.getAttribute('aria-expanded') === 'false') btn.click(); }
-    const y = (body ? body.closest('.topic') : t).getBoundingClientRect().top + scrollY - 70;
-    scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
-    history.replaceState(null, '', id);
+  TD.subs.add(() => {
+    const y = TD.S.y; const nav = $('#nav'); if (!nav) return;
+    nav.classList.toggle('solid', y > 10 || document.body.classList.contains('in-app'));
+    const hide = y > 400 && y > lastY + 2 && !document.body.classList.contains('in-app');
+    if (y < lastY - 2 || y < 400) nav.classList.remove('hide'); else if (hide) nav.classList.add('hide');
+    lastY = y;
   });
 
-  // HUD / trail log
-  $('#hud').addEventListener('click', e => { const l = $('#log'); l.hidden ? openDrawer(l, e.currentTarget) : closeDrawer(l); });
-  $('#log-x').addEventListener('click', () => closeDrawer($('#log')));
-  $('#reset').addEventListener('click', () => { G = { xp: 0, done: {}, streak: 1, lastDay: today() }; store.set(G); hud(); document.dispatchEvent(new CustomEvent('td:progress', { detail: {} })); toast('Reset', 'Back to base camp'); });
-
-  /* ── hero type split (accessible: one sr copy) ────────── */
-  const h1 = $('#hero-h');
-  if (h1 && !reduced) {
-    const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = 'Learn before you invest.';
-    let i = 0;
-    const wrap = node => {
-      Array.from(node.childNodes).forEach(n => {
-        if (n.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          for (const ch of n.textContent) {
-            if (!ch.trim()) { frag.appendChild(document.createTextNode(ch)); continue; }
-            const w = document.createElement('span'); w.className = 'cw';
-            const c = document.createElement('span'); c.className = 'c'; c.style.setProperty('--i', i++); c.textContent = ch;
-            w.appendChild(c); frag.appendChild(w);
-          }
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1) wrap(n);
-      });
-    };
-    $$('.hl', h1).forEach(l => { wrap(l); l.setAttribute('aria-hidden', 'true'); });
-    h1.removeAttribute('aria-label'); h1.prepend(sr);
-  }
-
-  /* ── reveal on view ───────────────────────────────────── */
-  const revealSel = '.sec .eyebrow,.sec .h2,.sec .lead,.row,.feat li,.charter p,.topic,.join__h,.assets li,.sbx__grid>*,.lab__chart,.lab__out,.finn__stage,.wp__tag';
-  if (!reduced && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    $$(revealSel).forEach(el => {
-      const sib = Array.from(el.parentElement.children).filter(c => c.matches(revealSel));
-      el.style.transitionDelay = Math.min(6, sib.indexOf(el)) * 70 + 'ms';
-      el.setAttribute('data-reveal', ''); io.observe(el);
-    });
-  }
-
-  /* ── loader ───────────────────────────────────────────── */
-  const loader = $('#loader');
-  function go() { document.body.classList.add('go'); setTimeout(() => complete('arrive'), 1400); }
-  if (reduced) { loader.remove(); go(); }
-  else {
-    const n = $('#loader-n'), t0 = performance.now();
-    const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    let ready = false; fontsReady.then(() => { ready = true; });
-    setTimeout(() => { ready = true; }, 2500); // never wait forever
-    const tick = now => {
-      const p = Math.min(1, (now - t0) / CONFIG.loaderMinMs);
-      n.textContent = Math.round((ready ? p : Math.min(p, .9)) * 100);
-      if (p >= 1 && ready) { subs.delete(tick); loader.classList.add('out'); go(); setTimeout(() => loader.remove(), 1000); }
-    };
-    subs.add(tick);
-  }
-
-  hud();
-
-  /* public API */
-  window.TD = { CONFIG, QUESTS, S, P, subs, tier, reduced, fine, theme: cur, complete, addXP, toast, openDrawer, closeDrawer, get G() { return G; }, $, $$, levelOf };
+  /* ---------- small UI helpers used by views ---------- */
+  TD.spark = (hist, w, h, up) => {
+    const mn = Math.min(...hist), mx = Math.max(...hist), rng = mx - mn || 1;
+    const pts = hist.map((v, i) => [i / (hist.length - 1) * w, h - 3 - (v - mn) / rng * (h - 6)]);
+    const d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    const col = up ? 'var(--cream-ink)' : 'var(--pink-ink)';
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="' + d + 'L' + w + ' ' + h + 'L0 ' + h + 'Z" fill="' + col + '"/><path d="' + d + '" stroke="' + col + '"/></svg>';
+  };
+  TD.icon = n => ({
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    learn: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.5 3 3 6 3s6-1.5 6-3V9"/>',
+    practice: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    coach: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/>',
+    play: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/>',
+    quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', pie: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>', spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    news: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>', play2: '<path d="M8 5v14l11-7z"/>'
+  }[n] || '');
+  TD.svg = (n, cls) => '<svg viewBox="0 0 24 24" class="' + (cls || '') + '" aria-hidden="true">' + TD.icon(n) + '</svg>';
 })();
